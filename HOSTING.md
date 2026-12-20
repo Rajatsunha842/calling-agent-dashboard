@@ -99,3 +99,22 @@ Everything the dashboard stores is in the `data` folder inside
 the settings file `data/.env` (password and keys). Updating never touches it.
 Copy this folder somewhere safe from time to time. To change the password,
 edit `data/.env` and run `./server.sh` again.
+
+## Another way: a server panel with Docker Manager and Traefik
+
+If your hosting panel can add Docker apps from a compose file and the server
+already runs the Traefik web gateway (Hostinger's Docker Manager does both),
+no terminal is needed and the dashboard gets a secure `https` address:
+
+1. Every change to the `main` branch builds a ready-made image
+   (`.github/workflows/docker-image.yml`). Its address is
+   `ghcr.io/YOUR-GITHUB-NAME/calling-agent-dashboard:latest`, in lower case.
+2. In the panel, add a project named `dashboard` with the contents of
+   `deploy/docker-manager-compose.yml` and these three values:
+   `IMAGE`, `TRAEFIK_HOST` (the server's own host name) and
+   `DASHBOARD_PASSWORD`.
+3. Open `https://dashboard.` followed by the server's host name.
+
+To update, use the panel's "update" action on the project: it downloads the
+newest image and keeps the data. To change the password, edit
+`DASHBOARD_PASSWORD` in the project's values and redeploy.

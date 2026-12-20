@@ -231,3 +231,14 @@ commands by copy and paste.
   opens on an empty install, a saved connection survives a restart.
 - NOT done: a secure https address. It depends on what gateway (Traefik, Nginx) the server already has. Ask the owner
   for the list of running containers before proposing steps.
+
+## Live install (DONE)
+
+- Installed on the owner's Hostinger VPS through the Hostinger connector, as Docker Manager project `dashboard`, from
+  the image built by GitHub Actions, behind the server's existing Traefik with a Let's Encrypt certificate.
+  The address is "dashboard." plus the server's host name (not written here).
+- Checked from outside: https works, login works, the login cookie is marked secure, every page opens, empty install.
+- Data is in the Docker volume `dashboard_dashboard_data`. Update = Docker Manager "update" on the project.
+- The team password was generated and given to the owner in chat; it is a project value in Docker Manager.
+- Still to do by the owner: enter the ElevenLabs key, sheet and Google service account on the Settings page, then the
+  README's "Before the first real use" list. The server has no Hostinger firewall group (all ports open).
