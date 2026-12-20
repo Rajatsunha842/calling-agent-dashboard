@@ -6,7 +6,7 @@ Read this with DASHBOARD_SPEC.md at the start of every session.
 
 - **Where it runs:** online, opened from anywhere (needs a server with a permanent disk).
 - **Login:** one password shared by a small team. The dashboard cannot tell who changed what.
-- **Code storage:** a new private GitHub repo named `calling-agent-dashboard`. NOT created yet: the owner's GitHub account was not connected to Claude when phase 1 was built.
+- **Code storage:** the owner's GitHub repo `calling-agent-dashboard`, default branch `main`, pushed directly with no pull requests. The owner created it as PUBLIC (the earlier answer was private), so nothing personal may ever be committed.
 
 ## Phase 1: setup, login, layout, database, sample data — DONE
 
@@ -15,14 +15,14 @@ Read this with DASHBOARD_SPEC.md at the start of every session.
 - Left sidebar with the six pages, a drawer menu on phones, light and dark mode.
 - Header shows a "Sample data" badge now and will show "Last synced ..." once real syncs run.
 - SQLite database through Drizzle with tables for leads, call answers, follow-ups, sheet settings, agents, voices, calls (with transcripts), sync runs and app config.
-- `npm run db:seed` loads invented data: 320 leads, 386 calls, 161 call answers, 14 follow-ups, 2 agents, 12 voices. It refuses to overwrite real data.
+- `npm run db:seed` loads invented data (320 leads, about 370 calls, payments, 2 agents, 12 voices). It refuses to overwrite real data.
 - Each page is a shell that shows what is stored and what the page will contain. Loading, error and not-found states exist.
 - `npm run demo` (sample data) and `npm run live` (real use) start everything with one command.
 - README, `.env.example` and this file.
 
 Checked in a browser: wrong password is refused, correct password logs in and returns to the page asked for, all six pages load, the phone menu works, dark mode works, logging out locks the pages again, `/api/*` answers 401 when logged out. Production build, type-check and lint pass.
 
-## Phase 2: sync from the Google Sheet and ElevenLabs (read only) — IN PROGRESS
+## Phase 2: sync from the Google Sheet and ElevenLabs (read only) — BUILT, NOT YET RUN ON REAL KEYS
 
 Owner's decisions in this phase:
 
@@ -39,13 +39,33 @@ Done:
 - If a sync fails, the old data stays and the header shows "Could not sync" with the reason and the last good sync time.
 - Tests with invented rows that copy the real layout: `npm test` (7 passing).
 
-Still to do in phase 2:
+- ElevenLabs reader (`src/sync/elevenlabs/`). It can only send GET requests. It stores:
+  - the plan and credits (`/v1/user/subscription`);
+  - every agent with its prompt, first message, voice, language and full settings (`/v1/convai/agents`, `/v1/convai/agents/{id}`);
+  - every voice (`/v2/voices`), keeping the dashboard's own favourites mark;
+  - every call from the list (`/v1/convai/conversations`), and for finished calls the details (`/v1/convai/conversations/{id}`): transcript, summary, collected answers, evaluation results, and credits split into voice call and language model.
+- The first sync reads the whole call history. Later syncs stop as soon as a page of the list holds nothing new. At most 400 call details are fetched per sync; a backlog is worked off over the next syncs.
+- Tests with invented records in the real API layout (10 tests passing in total).
 
-- **ElevenLabs sync.** Blocked: the API key saved for the build workspace is sent in the `Authorization` header and ElevenLabs rejects it. The owner is changing it to the `xi-api-key` header (no prefix) in the cloud environment's Network secrets. Until a read-only request to `/v1/user/subscription` returns 200, nothing can be checked against real data.
-  - Endpoints, confirmed from the official SDK (`@elevenlabs/elevenlabs-js` 2.85.0), all GET: `/v1/convai/conversations` (list, paged by cursor), `/v1/convai/conversations/{id}` (transcript, `metadata.charging` with separate LLM and call charges, `metadata.phone_call`, `analysis.data_collection_results`), `/v1/convai/conversations/{id}/audio`, `/v1/convai/agents`, `/v1/convai/agents/{id}`, `/v2/voices`, `/v1/user/subscription`.
-  - To decide from real data: how answered, not answered and failed calls are told apart, and whether unanswered calls appear in ElevenLabs at all (the sheet's Calls tab has a `result` column that can fill the gap).
-  - The `calls`, `agents` and `voices` tables in `src/db/schema.ts` are still the phase 1 guess and must be adjusted to the real fields.
-- Show phase 2 running, then update this file.
+**Not verified on real data from inside the build workspace.** Neither sync has run with the owner's own keys:
+
+- Google: the service account key cannot be held in the build workspace.
+- ElevenLabs: the key saved for the workspace is sent in the `Authorization` header, which ElevenLabs rejects (it needs `xi-api-key`). Two tries with the secure form did not change that. The owner chose to go on without it.
+- Field names and layouts were instead checked through Claude's read-only Google and ElevenLabs connections, and both error paths (refused Google login, refused ElevenLabs key) were run for real.
+- **First thing to do on the owner's server:** fill in `.env`, run `npm run sync`, and read the result lines. Fix any mismatch before trusting the numbers.
+
+Audio is not synced. Recordings are fetched on demand and cached in phase 4 (`GET /v1/convai/conversations/{id}/audio`).
+
+## What the real ElevenLabs data looks like
+
+- Two agents exist; one is live and makes all the calls, about 900 calls in a week.
+- Calls arrive by SIP trunk. Most are outbound, a few are inbound (people calling back).
+- **A call nobody picks up stays in status `initiated` for good**, with duration 0 and cost 0. Some are `failed`. Answered calls are `done` with `metadata.phone_call.call_result = "answered"`.
+- The dashboard's reading (`deriveOutcome` in `src/sync/elevenlabs/map.ts`): `failed` is failed; a phone result of answered is answered; voicemail, busy and no_answer count as not answered; a `done` call without a phone result is answered only if it has a duration and messages; a call still `initiated` after 15 minutes is not answered.
+- Credits: `metadata.cost` is the total, with `metadata.charging.llm_charge` and `call_charge` as the split. The voice call is by far the larger part.
+- Data collection fields include `lead_status`, `callback_time`, `do_not_call`, `followup_questions`, `income_goal`, `income_now`, `industry`, `objection`, `qualifier`, `reached_person` and others. They are stored as field id to value.
+- Calls carry no lead id. A call is linked to a lead by the lead's `conversation_id` or by phone number (stored as digits only).
+- The plan reports credits as `character_count` and `character_limit`.
 
 ## What the real sheet looks like (differs from the spec)
 
@@ -61,6 +81,8 @@ Still to do in phase 2:
 ## Open questions
 
 - Which hosting service to use for the online version. Not needed until the end.
+- **"Calls completed"** (Overview tile, phase 3): the spec does not say what counts as completed. Candidates: the agent ended the call itself, or ElevenLabs marked it successful. Ask the owner.
+- **Inbound calls**: decide in phase 3 whether they count in "calls placed" and pickup rate. Ask the owner.
 - **Callbacks due today and overdue** (Overview, phase 3): `callback_time` in the sheet is free text, so "due" cannot be worked out reliably. Ask the owner in phase 3 how to handle it.
 - Credits in rupees needs the plan price and the credits included in the plan. Ask in phase 3.
 - Resolved: calling hours are the `call_start_hour` and `call_end_hour` settings. The Paid step can use the Payments tab.

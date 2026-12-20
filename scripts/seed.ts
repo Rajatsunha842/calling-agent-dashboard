@@ -174,7 +174,9 @@ const agentRows: (typeof s.agents.$inferInsert)[] = [
     firstMessage: "Namaste! Main webinar team se bol rahi hoon. Kya abhi do minute baat ho sakti hai?",
     voiceId: "voice_sample_01",
     language: "hi",
-    raw: { sample: true, max_duration_seconds: 300, turn_timeout_seconds: 7 },
+    llm: "sample-model",
+    tags: ["Sample"],
+    raw: { sample: true },
     syncedAt,
   },
   {
@@ -185,7 +187,9 @@ const agentRows: (typeof s.agents.$inferInsert)[] = [
     firstMessage: "Hello! I am calling from the webinar team. Do you have two minutes to talk?",
     voiceId: "voice_sample_05",
     language: "en",
-    raw: { sample: true, max_duration_seconds: 300, turn_timeout_seconds: 7 },
+    llm: "sample-model",
+    tags: ["Sample"],
+    raw: { sample: true },
     syncedAt,
   },
 ];
@@ -196,6 +200,7 @@ const voiceRows: (typeof s.voices.$inferInsert)[] = VOICE_NAMES.map((name, i) =>
   return {
     id: `voice_sample_${String(i + 1).padStart(2, "0")}`,
     name: `${name} (sample)`,
+    category: "premade",
     language: hindi ? "hi" : "en",
     accent: hindi ? "Indian" : pick(["Indian", "British", "American"]),
     labels: {
@@ -277,21 +282,34 @@ for (let i = 1; i <= LEAD_COUNT; i++) {
     const transcript = answered ? buildTranscript(kind as LeadStatus | "CALLBACK", name, duration) : [];
     const answers = QUESTIONS.map((question, q) => ({ question, answer: pick(ANSWERS[q]) }));
 
+    const credits = answered ? Math.round((duration / 60) * int(380, 460)) : 0;
+    const llmCredits = answered ? Math.round(credits * 0.03) : 0;
     callRows.push({
       conversationId,
       agentId,
-      leadId,
+      agentName: agentRows.find((a) => a.id === agentId)?.name,
       phone,
+      direction: "outbound",
       startedAt,
-      durationSecs: duration,
+      durationSecs: answered ? duration : 0,
+      // Calls that nobody picks up stay "initiated" in ElevenLabs.
+      status: answered ? "done" : kind === "failed" ? "failed" : "initiated",
+      callResult: answered ? "answered" : null,
       outcome: answered ? "answered" : kind === "failed" ? "failed" : "no_answer",
-      completed: answered && kind !== "CALLBACK",
+      terminationReason: answered ? pick(["end_call tool was called.", "Client disconnected: 1000"]) : null,
+      callSuccessful: leadStatus ? "success" : "unknown",
+      messageCount: transcript.length,
       leadStatus,
-      credits: answered ? Math.round((duration / 60) * int(380, 460)) : kind === "missed" ? int(8, 20) : 0,
+      credits,
+      llmCredits,
+      callCredits: credits - llmCredits,
       summary,
-      dataCollection: leadStatus ? { lead_status: leadStatus } : {},
+      summaryTitle: summary ? summary.split(".")[0] : null,
+      dataCollection: leadStatus ? { lead_status: leadStatus, industry: answers[0].answer, do_not_call: false } : {},
+      evaluation: answered ? { ai_disclosure: "success" } : {},
       transcript,
       hasAudio: answered,
+      detailFetchedAt: answered ? syncedAt : null,
       syncedAt,
     });
 
@@ -415,7 +433,7 @@ for (let i = 0; i < 14; i++) {
 
 // ---------- write it all in one go ----------
 db.transaction((tx) => {
-  for (const table of [s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.voices, s.syncRuns]) {
+  for (const table of [s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.voices, s.subscription, s.syncRuns]) {
     tx.delete(table).run();
   }
   const chunk = <T>(rows: T[], size = 200) =>
@@ -423,6 +441,18 @@ db.transaction((tx) => {
 
   tx.insert(s.agents).values(agentRows).run();
   tx.insert(s.voices).values(voiceRows).run();
+  tx.insert(s.subscription)
+    .values({
+      id: 1,
+      tier: "sample",
+      status: "active",
+      creditsUsed: Math.round(callRows.reduce((sum, c) => sum + (c.credits ?? 0), 0)),
+      creditsLimit: 600_000,
+      resetsAt: new Date(now + 12 * DAY_MS),
+      billingPeriod: "monthly_period",
+      syncedAt,
+    })
+    .run();
   tx.insert(s.sheetSettings).values(settingRows).run();
   for (const part of chunk(leadRows)) tx.insert(s.leads).values(part).run();
   for (const part of chunk(callRows, 100)) tx.insert(s.calls).values(part).run();

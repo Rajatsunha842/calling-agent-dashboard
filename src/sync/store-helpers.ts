@@ -26,7 +26,7 @@ export function switchToLiveData(tx: Tx) {
   const mode = tx.select().from(s.appConfig).where(eq(s.appConfig.key, "data_mode")).get();
   if (mode?.value === "live") return false;
   for (const table of [
-    s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.voices, s.syncRuns,
+    s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.voices, s.subscription, s.syncRuns,
   ]) {
     tx.delete(table).run();
   }

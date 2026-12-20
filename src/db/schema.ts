@@ -143,7 +143,11 @@ export const agents = sqliteTable("agents", {
   firstMessage: text("first_message"),
   voiceId: text("voice_id"),
   language: text("language"),
-  /** Full settings as returned by the API. */
+  llm: text("llm"),
+  tags: text("tags", { mode: "json" }).$type<string[]>(),
+  archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+  updatedAt: ts("updated_at"),
+  /** Full settings as returned by the API, for the editor in phase 5. */
   raw: text("raw", { mode: "json" }).$type<Record<string, unknown>>(),
   syncedAt: ts("synced_at").notNull(),
 });
@@ -152,10 +156,13 @@ export const agents = sqliteTable("agents", {
 export const voices = sqliteTable("voices", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  category: text("category"),
+  description: text("description"),
   language: text("language"),
   accent: text("accent"),
   labels: text("labels", { mode: "json" }).$type<Record<string, string>>(),
   previewUrl: text("preview_url"),
+  /** The dashboard's own favourites mark. Never overwritten by a sync. */
   favourite: integer("favourite", { mode: "boolean" }).notNull().default(false),
   syncedAt: ts("synced_at").notNull(),
 });
@@ -165,7 +172,13 @@ export type TranscriptTurn = {
   message: string;
   /** Seconds from the start of the call. */
   timeInCallSecs: number;
+  /** Names of tools the agent used on this turn, such as end_call. */
+  tools?: string[];
+  interrupted?: boolean;
 };
+
+/** answered, no_answer, failed, or in_progress while a call is still running. */
+export type CallOutcome = "answered" | "no_answer" | "failed" | "in_progress";
 
 /** ElevenLabs conversations (phone calls). */
 export const calls = sqliteTable(
@@ -173,28 +186,63 @@ export const calls = sqliteTable(
   {
     conversationId: text("conversation_id").primaryKey(),
     agentId: text("agent_id"),
-    leadId: text("lead_id"),
+    agentName: text("agent_name"),
+    /** The other person's number, digits only. Links the call to a lead. */
     phone: text("phone"),
+    /** outbound or inbound. */
+    direction: text("direction"),
     startedAt: ts("started_at").notNull(),
     durationSecs: integer("duration_secs").notNull().default(0),
-    /** answered, no_answer or failed. */
-    outcome: text("outcome").notNull(),
-    /** Whether the conversation ran to its natural end. */
-    completed: integer("completed", { mode: "boolean" }).notNull().default(false),
+    /** ElevenLabs status: initiated, in-progress, processing, done, failed. */
+    status: text("status").notNull(),
+    /** ElevenLabs phone result when given: answered, voicemail, busy, no_answer, failed. */
+    callResult: text("call_result"),
+    /** The dashboard's simple reading of the two fields above. */
+    outcome: text("outcome").$type<CallOutcome>().notNull(),
+    terminationReason: text("termination_reason"),
+    /** ElevenLabs success evaluation: success, failure, unknown. */
+    callSuccessful: text("call_successful"),
+    messageCount: integer("message_count").notNull().default(0),
+    /** From the agent's data collection: HOT, WARM, COLD, ... */
     leadStatus: text("lead_status"),
+    /** Total credits charged for the call. */
     credits: real("credits").notNull().default(0),
+    /** The part of the credits spent on the language model. */
+    llmCredits: real("llm_credits"),
+    /** The part of the credits spent on the voice call itself. */
+    callCredits: real("call_credits"),
     summary: text("summary"),
-    dataCollection: text("data_collection", { mode: "json" }).$type<Record<string, string>>(),
+    summaryTitle: text("summary_title"),
+    /** Data collection results: field id to value. */
+    dataCollection: text("data_collection", { mode: "json" }).$type<Record<string, string | number | boolean | null>>(),
+    /** Evaluation criteria: criteria id to success, failure or unknown. */
+    evaluation: text("evaluation", { mode: "json" }).$type<Record<string, string>>(),
     transcript: text("transcript", { mode: "json" }).$type<TranscriptTurn[]>(),
     hasAudio: integer("has_audio", { mode: "boolean" }).notNull().default(false),
+    /** When the full details (transcript, charges) were fetched. Empty until then. */
+    detailFetchedAt: ts("detail_fetched_at"),
     syncedAt: ts("synced_at").notNull(),
   },
   (t) => [
     index("calls_started_at_idx").on(t.startedAt),
     index("calls_agent_idx").on(t.agentId),
-    index("calls_lead_idx").on(t.leadId),
+    index("calls_phone_idx").on(t.phone),
+    index("calls_outcome_idx").on(t.outcome),
   ],
 );
+
+/** The ElevenLabs plan and credit usage. One row, replaced at every sync. */
+export const subscription = sqliteTable("subscription", {
+  id: integer("id").primaryKey(),
+  tier: text("tier"),
+  status: text("status"),
+  creditsUsed: integer("credits_used"),
+  creditsLimit: integer("credits_limit"),
+  /** When the credits reset for the next billing period. */
+  resetsAt: ts("resets_at"),
+  billingPeriod: text("billing_period"),
+  syncedAt: ts("synced_at").notNull(),
+});
 
 /** One row per sync attempt, so the dashboard can show "last synced". */
 export const syncRuns = sqliteTable("sync_runs", {

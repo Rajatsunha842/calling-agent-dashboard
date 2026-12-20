@@ -4,8 +4,9 @@ A private web dashboard for an AI calling agent. It shows what the agent did
 (calls, leads, spend) in one place, so you do not have to open the Google Sheet
 and the ElevenLabs site.
 
-**Status:** phase 1 of 6 is built and phase 2 is in progress: the Google Sheet
-sync is written, the ElevenLabs sync is next. See [PROGRESS.md](PROGRESS.md).
+**Status:** phases 1 and 2 of 6 are built: login, layout, database, and the
+read-only sync from the Google Sheet and ElevenLabs. The pages themselves come
+next. See [PROGRESS.md](PROGRESS.md).
 
 ## What you need
 
@@ -58,6 +59,7 @@ never sent to the browser and the file is never saved to GitHub.
 | `SESSION_SECRET` | Random text that signs logins. Created for you. Changing it logs everyone out. |
 | `DATABASE_PATH` | Where the dashboard keeps its own copy of the data. |
 | `ELEVENLABS_API_KEY` | Your ElevenLabs API key. |
+| `ELEVENLABS_API_BASE` | Leave empty unless ElevenLabs gave you a regional address. |
 | `GOOGLE_SHEET_ID` | The ID of your leads sheet. |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | The Google robot account that reads the sheet. |
 | `SYNC_INTERVAL_MINUTES` | How often fresh data is pulled. 5 if left empty. |
@@ -85,17 +87,25 @@ Google changes the wording of these screens from time to time.
 ### How syncing works
 
 - The dashboard pulls a fresh copy every few minutes and whenever you press the sync button. `npm run sync` does the same from a terminal.
-- It only reads. Tabs read: Leads, Call Answers, Follow-ups, Settings, Calls and Payments.
+- It only reads. Sheet tabs read: Leads, Call Answers, Follow-ups, Settings, Calls and Payments. From ElevenLabs: calls with transcripts, agents, voices and credit usage.
 - Columns are found by their header text, so you can move or add columns. Do not rename the headers the dashboard relies on, such as `lead_id` and `phone`.
 - Dates in the sheet are stored in the spreadsheet's own time zone (File → Settings). The dashboard converts them to India time. Do not change that time zone setting without checking the dashboard afterwards.
 - The first real sync removes the sample data.
-- If Google cannot be reached, the dashboard keeps showing the last copy and the header says "Could not sync".
+- If Google or ElevenLabs cannot be reached, the dashboard keeps showing the last copy and the header says "Could not sync".
 
-## Connecting ElevenLabs (needed from phase 2)
+## Connecting ElevenLabs
 
-In ElevenLabs, open your profile menu, choose **API keys**, create a key and
-paste it into `ELEVENLABS_API_KEY` in `.env`. The exact permissions the key
-needs will be listed here in phase 2.
+1. In ElevenLabs, open **Developers → API keys** and create a key.
+2. If you restrict the key, give it **read** access to ElevenLabs Agents (conversations and agents), Voices and User. Read access is all the dashboard needs until phase 5.
+3. Paste it into `ELEVENLABS_API_KEY` in `.env` and restart the dashboard.
+
+The first sync reads your whole call history and can take a few minutes.
+Transcripts for older calls are fetched 400 at a time, so a long history fills in
+over the next few syncs.
+
+A call nobody picked up is shown as **not answered**. ElevenLabs keeps such calls
+as "initiated" for good, so the dashboard counts a call as not answered once it
+has been ringing for 15 minutes.
 
 ## Putting it online
 
