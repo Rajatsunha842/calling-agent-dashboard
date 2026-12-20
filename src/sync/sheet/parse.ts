@@ -36,7 +36,7 @@ type Table = {
 };
 
 /** Finds the header row (within the first rows) and the data below it. */
-function readTable(tab: string, rows: Rows, mustHave: string[]): Table {
+export function readTable(tab: string, rows: Rows, mustHave: string[]): Table {
   const wanted = mustHave.map((h) => h.toLowerCase());
   const headerIndex = rows.slice(0, 15).findIndex((row) => {
     const cells = (row ?? []).map(norm);

@@ -8,9 +8,10 @@
 import { SignJWT, importPKCS8 } from "jose";
 import type { Rows } from "./parse";
 
-const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const READ_ONLY_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
-const API = "https://sheets.googleapis.com/v4/spreadsheets";
+export const READ_ONLY_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
+// The two addresses can be pointed at a stand-in server by the automated tests. Leave them unset otherwise.
+const tokenUrl = () => process.env.GOOGLE_TOKEN_URL?.trim() || "https://oauth2.googleapis.com/token";
+export const sheetsApi = () => `${(process.env.GOOGLE_SHEETS_API_BASE?.trim() || "https://sheets.googleapis.com").replace(/\/+$/, "")}/v4/spreadsheets`;
 
 export class SheetConnectionError extends Error {}
 
@@ -23,16 +24,22 @@ export function sheetConfig() {
   return { sheetId, email, privateKey };
 }
 
-let cachedToken: { value: string; expiresAt: number; email: string } | null = null;
+const cachedTokens = new Map<string, { value: string; expiresAt: number }>();
 
-async function accessToken(email: string, privateKey: string) {
-  if (cachedToken && cachedToken.email === email && cachedToken.expiresAt > Date.now() + 60_000) {
+/** Forget saved logins, for example after the connection details change. */
+export const forgetSheetLogin = () => cachedTokens.clear();
+
+export async function accessToken(email: string, privateKey: string, scope: string = READ_ONLY_SCOPE) {
+  const TOKEN_URL = tokenUrl();
+  const cacheKey = `${email} ${scope}`;
+  const cachedToken = cachedTokens.get(cacheKey);
+  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) {
     return cachedToken.value;
   }
   let assertion: string;
   try {
     const key = await importPKCS8(privateKey, "RS256");
-    assertion = await new SignJWT({ scope: READ_ONLY_SCOPE })
+    assertion = await new SignJWT({ scope })
       .setProtectedHeader({ alg: "RS256", typ: "JWT" })
       .setIssuer(email)
       .setAudience(TOKEN_URL)
@@ -56,8 +63,8 @@ async function accessToken(email: string, privateKey: string) {
     );
   }
   const body = (await response.json()) as { access_token: string; expires_in: number };
-  cachedToken = { value: body.access_token, expiresAt: Date.now() + body.expires_in * 1000, email };
-  return cachedToken.value;
+  cachedTokens.set(cacheKey, { value: body.access_token, expiresAt: Date.now() + body.expires_in * 1000 });
+  return body.access_token;
 }
 
 async function get<T>(url: string, token: string): Promise<T> {
@@ -86,12 +93,22 @@ export type SheetSnapshot = {
   tabs: Record<string, Rows>;
 };
 
+/** Reads one tab as people see it in the sheet (dates as text), for backups. */
+export async function fetchTabAsShown(tab: string): Promise<Rows> {
+  const config = sheetConfig();
+  if (!config) throw new SheetConnectionError("The Google Sheet is not connected yet.");
+  const token = await accessToken(config.email, config.privateKey);
+  const range = encodeURIComponent(`'${tab.replace(/'/g, "''")}'`);
+  const data = await get<{ values?: Rows }>(`${sheetsApi()}/${encodeURIComponent(config.sheetId)}/values/${range}?valueRenderOption=FORMATTED_VALUE&majorDimension=ROWS`, token);
+  return data.values ?? [];
+}
+
 /** Reads the requested tabs in one go. Tabs that do not exist are left out. */
 export async function fetchSheet(wantedTabs: string[]): Promise<SheetSnapshot> {
   const config = sheetConfig();
   if (!config) throw new SheetConnectionError("The Google Sheet is not connected yet.");
   const token = await accessToken(config.email, config.privateKey);
-  const base = `${API}/${encodeURIComponent(config.sheetId)}`;
+  const base = `${sheetsApi()}/${encodeURIComponent(config.sheetId)}`;
 
   const meta = await get<{
     properties: { title: string; timeZone: string };

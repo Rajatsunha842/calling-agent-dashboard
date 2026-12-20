@@ -4,9 +4,10 @@ A private web dashboard for an AI calling agent. It shows what the agent did
 (calls, leads, spend) in one place, so you do not have to open the Google Sheet
 and the ElevenLabs site.
 
-**Status:** phases 1 to 5 of 6 are built: login, layout, database, the
-read-only sync from the Google Sheet and ElevenLabs, and the Overview, Leads,
-Calls, Voices and Agents pages. Settings comes next. See [PROGRESS.md](PROGRESS.md).
+**Status:** all 6 phases are built: login, layout, database, the sync from the
+Google Sheet and ElevenLabs, and the Overview, Leads, Calls, Voices, Agents and
+Settings pages. Everything has been tested on sample data. The first run with
+your real keys happens on your own server (see "Before the first real use").
 
 ## What you need
 
@@ -77,7 +78,7 @@ account that only sees the sheets you share with it.
 4. Open **APIs & Services → Credentials**, press **Create credentials → Service account**, give it a name and press **Done**.
 5. Click the new service account, open the **Keys** tab, press **Add key → Create new key → JSON**. A file downloads. Keep it private.
 6. Open that file in a text editor. Copy `client_email` into `GOOGLE_SERVICE_ACCOUNT_EMAIL` in `.env`. Copy `private_key` into `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`: keep it on one line, inside double quotes, with the `\n` marks exactly as they are.
-7. Open your Google Sheet, press **Share**, and paste the `client_email` address. Choose **Viewer** for now. It needs **Editor** only from phase 6, when the dashboard edits the Settings tab and adds uploaded leads.
+7. Open your Google Sheet, press **Share**, and paste the `client_email` address. Choose **Editor** if you want to change call settings or upload leads from the dashboard. **Viewer** is enough if you only want to look.
 8. Copy the sheet ID from the sheet's web address (the long text between `/d/` and `/edit`) into `GOOGLE_SHEET_ID`.
 
 9. Restart the dashboard and press the sync button (the round arrows at the top right). The "Sample data" badge is replaced by "Last synced just now".
@@ -137,3 +138,22 @@ once the hosting service is chosen (see the open questions in PROGRESS.md).
 - Just before sending, the dashboard looks at the agent again. If someone changed it on the ElevenLabs site meanwhile, it stops and shows you the newest values first.
 - Every publish keeps a copy under **Earlier versions**. **Restore this version** prepares a draft with the old values, which you publish the same way.
 - On the Voices page, **Use this voice…** only prepares such a draft. **Speak my line** uses ElevenLabs credits each time.
+
+## The Settings page
+
+- **Data:** a "Sync now" button, the last sync time, and backups. A backup is a CSV file of the whole Leads tab. One is saved automatically before every lead upload, and the newest 30 are kept in `data/backups` on the server.
+- **Call settings:** calling on or off, calls at a time, maximum attempts, retry gap and calling hours. These are written to the `Settings` tab of the sheet, and only after you review the change and confirm it. Turning calling **on** or **raising** calls at a time needs an extra tick box, because it starts real phone calls that cost money. If someone changed the same setting in the sheet since you opened the page, nothing is saved and the page shows the newer value.
+- **Lead upload:** choose a CSV file, match its columns, and check the summary (new, duplicate, invalid). Phone numbers are cleaned to 91 followed by 10 digits. Duplicates (by phone) and invalid numbers are skipped. New leads are added to the end of the `Leads` tab with status `HOLD`, so nothing is dialed until you change the status in the sheet. Existing rows are never changed or removed. If the file has no lead ID column, numbering continues after the highest ID in the sheet.
+- **Connections:** the ElevenLabs key, the sheet (paste its address) and the Google service account (paste the JSON key file), each with a test button, plus the plan price. These are saved into `.env` on the server and are never shown again in the browser. If your hosting service manages settings itself, enter them there instead, because a redeploy may replace the `.env` file.
+
+The dashboard writes to the sheet in these two places only (the six call settings and added lead rows). All other settings in the sheet are shown for reading only.
+
+## Before the first real use
+
+Nothing below could be tried while building, because the build workspace had no working keys and was not allowed to touch the real sheet or agent.
+
+1. Enter the keys on the Settings page and press each **Test** button.
+2. Press **Sync now** and check that the Leads and Calls pages match what you know.
+3. Change one harmless call setting (for example the retry gap), then look at the sheet to see it arrived.
+4. Upload a CSV with one or two test leads. Check the new rows in the sheet, especially that the `attempts` column behaves like the rows above, then delete them in the sheet if you do not want them.
+5. Try the first agent publish on an agent that takes no calls.

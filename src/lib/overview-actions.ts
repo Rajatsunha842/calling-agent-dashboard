@@ -21,6 +21,7 @@ export async function savePlanPrice(formData: FormData) {
       .run();
   }
   revalidatePath("/");
+  revalidatePath("/settings");
 }
 
 const eqKey = (key: string) => eq(schema.appConfig.key, key);

@@ -8,3 +8,12 @@ export function toCsv(head: string[], rows: (string | number | null | undefined)
   };
   return "\uFEFF" + [head, ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }
+
+/** The rows of a sheet tab exactly as they are, for backups. Nothing is altered. */
+export function rowsToCsv(rows: (string | number | boolean | null | undefined)[][]) {
+  const cell = (value: string | number | boolean | null | undefined) => {
+    const text = value == null ? "" : String(value);
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  return "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
+}

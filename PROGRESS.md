@@ -185,5 +185,36 @@ NOT verified, tell the owner:
   shows ElevenLabs' own message if a value is refused.
 - The API key needs write access to Agents (publish) and Text to Speech (test line).
 
-Next: phase 6 (Settings: connections, call settings, CSV upload, backups). It writes to the Google Sheet, which needs
-a wider Google permission than the read-only one used so far. Wait for the owner's OK first.
+## Phase 6: Settings (DONE on sample data; real sheet write NOT yet tried)
+
+Owner's decision: when a CSV has no lead ID column, continue the numbering after the highest ID in the sheet.
+
+Built:
+- Settings page with four sections: Data, Call settings, Lead upload, Connections (with plan price).
+- `src/sync/sheet/write.ts` is the only file that writes to Google: one cell at a time for settings
+  (`PUT values/{range}?valueInputOption=RAW`) and append for leads (`POST values/{range}:append`, RAW, INSERT_ROWS).
+  Write scope `https://www.googleapis.com/auth/spreadsheets`; reads keep the read-only scope.
+- Call settings (`src/lib/call-settings.ts`): six settings found by name in the Settings tab. Save flow: review, confirm
+  (extra tick box when turning calling on or raising calls at a time), re-read the tab, stop if a value changed since
+  the page loaded, write only the changed cells in the sheet's own style (number, text, tick box).
+- Lead upload (`src/lib/lead-import.ts`): CSV parse, column matching, phone cleaning to 91 plus ten digits (first digit
+  6 to 9), duplicates by last ten digits against the sheet and within the file, summary, confirm. On confirm the Leads
+  tab is read again; if the summary differs nothing is added. A backup is saved first. New rows get status HOLD;
+  attempts and the other call columns are left empty. IDs continue in the sheet's style (plain numbers or prefix).
+- Backups: `data/backups/leads-DATE-TIME-reason.csv` (India time), newest 30 kept, download from the Data section.
+- Connections save into `.env` (only the four known names) and `process.env`; keys never go back to the browser.
+- With sample data nothing is sent to Google; saves and uploads change the local copy only and say so.
+
+Checked: 13 automated tests (`npm test`, 31 in all). In a browser on sample data: review and confirm, the tick box,
+bad hours, upload preview, import, duplicate re-upload, empty file, backup download, connection error messages,
+logged-out requests (401), a file-name trick on the backup download (404), phone width. Against a local stand-in for
+Google: exact requests for saving cells and appending rows, stop-when-changed, and a 403 turned into "give the service
+account the Editor role".
+
+NOT verified, tell the owner:
+- No real write to the sheet has been made. The service account must be an Editor of the sheet.
+- Whether the attempts column (G) is filled by a per-row formula. Appended rows leave it empty.
+- Connection details saved from the page live in the server's `.env`; some hosts replace that file on redeploy.
+
+All six phases are built. Next: the owner chooses a hosting service and does the first real run (README, "Before the
+first real use").
