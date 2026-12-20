@@ -33,6 +33,10 @@ export const leads = sqliteTable(
     linkSent: text("link_sent"),
     paymentStatus: text("payment_status"),
     callbackTime: ts("callback_time"),
+    /** The callback cell exactly as written, because it is often free text such as "4:00 p.m.". */
+    callbackText: text("callback_text"),
+    /** Set when a lead that was synced before is no longer in the sheet. */
+    removedFromSheetAt: ts("removed_from_sheet_at"),
     /** Row number in the sheet, for reference. */
     sheetRow: integer("sheet_row"),
     /** Any sheet columns that are not mapped above, keyed by header text. */
@@ -68,6 +72,8 @@ export const followUps = sqliteTable("follow_ups", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   date: ts("date"),
   leadId: text("lead_id"),
+  name: text("name"),
+  email: text("email"),
   phone: text("phone"),
   question: text("question"),
   type: text("type"),
@@ -81,6 +87,51 @@ export const followUps = sqliteTable("follow_ups", {
 export const sheetSettings = sqliteTable("sheet_settings", {
   key: text("key").primaryKey(),
   value: text("value"),
+  /** The sheet's own explanation of the setting (column C). */
+  description: text("description"),
+  syncedAt: ts("synced_at").notNull(),
+});
+
+/** Rows of the sheet's `Calls` tab: one per call, written by the sheet's script. */
+export const sheetCalls = sqliteTable(
+  "sheet_calls",
+  {
+    /** conversation_id when the row has one, otherwise date and phone. */
+    rowKey: text("row_key").primaryKey(),
+    dateTime: ts("date_time"),
+    leadId: text("lead_id"),
+    phone: text("phone"),
+    durationSec: integer("duration_sec"),
+    /** As written in the sheet, for example "answered" or "not answered". */
+    result: text("result"),
+    leadStatus: text("lead_status"),
+    callbackText: text("callback_text"),
+    doNotCall: text("do_not_call"),
+    summary: text("summary"),
+    conversationId: text("conversation_id"),
+    linkSent: text("link_sent"),
+    paymentStatus: text("payment_status"),
+    /** Every other column (the agent's collected answers), keyed by header text. */
+    fields: text("fields", { mode: "json" }).$type<Record<string, string>>(),
+    sheetRow: integer("sheet_row"),
+    syncedAt: ts("synced_at").notNull(),
+  },
+  (t) => [index("sheet_calls_date_idx").on(t.dateTime), index("sheet_calls_conv_idx").on(t.conversationId)],
+);
+
+/** Rows of the sheet's `Payments` tab: one per payment link. */
+export const payments = sqliteTable("payments", {
+  /** link_id when the row has one, otherwise created time and phone. */
+  rowKey: text("row_key").primaryKey(),
+  created: ts("created"),
+  linkId: text("link_id"),
+  phone: text("phone"),
+  amountRs: real("amount_rs"),
+  status: text("status"),
+  paidAt: ts("paid_at"),
+  gateway: text("gateway"),
+  extra: text("extra", { mode: "json" }).$type<Record<string, string>>(),
+  sheetRow: integer("sheet_row"),
   syncedAt: ts("synced_at").notNull(),
 });
 

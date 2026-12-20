@@ -4,8 +4,8 @@ A private web dashboard for an AI calling agent. It shows what the agent did
 (calls, leads, spend) in one place, so you do not have to open the Google Sheet
 and the ElevenLabs site.
 
-**Status:** phase 1 of 6 is built. The dashboard runs with invented sample data.
-Real data is connected in phase 2. See [PROGRESS.md](PROGRESS.md).
+**Status:** phase 1 of 6 is built and phase 2 is in progress: the Google Sheet
+sync is written, the ElevenLabs sync is next. See [PROGRESS.md](PROGRESS.md).
 
 ## What you need
 
@@ -57,13 +57,14 @@ never sent to the browser and the file is never saved to GitHub.
 | `DASHBOARD_PASSWORD` | The one password your team shares to log in. |
 | `SESSION_SECRET` | Random text that signs logins. Created for you. Changing it logs everyone out. |
 | `DATABASE_PATH` | Where the dashboard keeps its own copy of the data. |
-| `ELEVENLABS_API_KEY` | Your ElevenLabs API key (from phase 2). |
-| `GOOGLE_SHEET_ID` | The ID of your leads sheet (from phase 2). |
-| `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | The Google robot account that reads the sheet (from phase 2). |
+| `ELEVENLABS_API_KEY` | Your ElevenLabs API key. |
+| `GOOGLE_SHEET_ID` | The ID of your leads sheet. |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | The Google robot account that reads the sheet. |
+| `SYNC_INTERVAL_MINUTES` | How often fresh data is pulled. 5 if left empty. |
 
 To change the password, edit `DASHBOARD_PASSWORD` in `.env` and restart.
 
-## Connecting Google Sheets (needed from phase 2)
+## Connecting Google Sheets
 
 The dashboard reads your sheet through a "service account": a robot Google
 account that only sees the sheets you share with it.
@@ -73,12 +74,22 @@ account that only sees the sheets you share with it.
 3. Open **APIs & Services → Library**, search for **Google Sheets API** and press **Enable**.
 4. Open **APIs & Services → Credentials**, press **Create credentials → Service account**, give it a name and press **Done**.
 5. Click the new service account, open the **Keys** tab, press **Add key → Create new key → JSON**. A file downloads. Keep it private.
-6. Open that file in a text editor. Copy `client_email` into `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `private_key` into `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` in `.env`.
+6. Open that file in a text editor. Copy `client_email` into `GOOGLE_SERVICE_ACCOUNT_EMAIL` in `.env`. Copy `private_key` into `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`: keep it on one line, inside double quotes, with the `\n` marks exactly as they are.
 7. Open your Google Sheet, press **Share**, and paste the `client_email` address. Choose **Viewer** for now. It needs **Editor** only from phase 6, when the dashboard edits the Settings tab and adds uploaded leads.
 8. Copy the sheet ID from the sheet's web address (the long text between `/d/` and `/edit`) into `GOOGLE_SHEET_ID`.
 
-Google changes the wording of these screens from time to time. These steps will
-be checked against the live screens and corrected in phase 2.
+9. Restart the dashboard and press the sync button (the round arrows at the top right). The "Sample data" badge is replaced by "Last synced just now".
+
+Google changes the wording of these screens from time to time.
+
+### How syncing works
+
+- The dashboard pulls a fresh copy every few minutes and whenever you press the sync button. `npm run sync` does the same from a terminal.
+- It only reads. Tabs read: Leads, Call Answers, Follow-ups, Settings, Calls and Payments.
+- Columns are found by their header text, so you can move or add columns. Do not rename the headers the dashboard relies on, such as `lead_id` and `phone`.
+- Dates in the sheet are stored in the spreadsheet's own time zone (File → Settings). The dashboard converts them to India time. Do not change that time zone setting without checking the dashboard afterwards.
+- The first real sync removes the sample data.
+- If Google cannot be reached, the dashboard keeps showing the last copy and the header says "Could not sync".
 
 ## Connecting ElevenLabs (needed from phase 2)
 
@@ -104,5 +115,6 @@ once the hosting service is chosen (see the open questions in PROGRESS.md).
 - Next.js (App Router), TypeScript, Tailwind, shadcn/ui components, Recharts.
 - SQLite through Drizzle. Schema: `src/db/schema.ts`. Migrations: `drizzle/`.
 - Login: `src/proxy.ts` and `src/lib/auth.ts` (signed httpOnly cookie).
-- Scripts: `npm run db:generate`, `db:migrate`, `db:seed`, `lint`, `typecheck`.
+- Sync code: `src/sync/`. Tests: `npm test`.
+- Scripts: `npm run db:generate`, `db:migrate`, `db:seed`, `sync`, `lint`, `typecheck`, `test`.
 - The shadcn/ui components in `src/components/ui` were written by hand in the standard shadcn layout, so more can be added with the shadcn CLI.

@@ -1,6 +1,7 @@
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { PageTitle } from "@/components/layout/page-title";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { SyncButton } from "@/components/layout/sync-button";
 import { SyncNotice } from "@/components/layout/sync-notice";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requireLogin } from "@/lib/auth";
@@ -20,6 +21,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/">) {
         <PageTitle />
         <div className="ml-auto flex items-center gap-2">
           <SyncNotice status={syncStatus} />
+          <SyncButton />
           <ThemeToggle />
         </div>
       </header>

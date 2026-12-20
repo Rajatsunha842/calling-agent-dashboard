@@ -17,3 +17,13 @@ export function openDatabase() {
   sqlite.pragma("foreign_keys = ON");
   return drizzle(sqlite, { schema });
 }
+
+export type Db = ReturnType<typeof openDatabase>;
+
+// One shared connection for the running app (also across hot reloads).
+const globalForDb = globalThis as unknown as { __dashboardDb?: Db };
+
+export function getDb(): Db {
+  globalForDb.__dashboardDb ??= openDatabase();
+  return globalForDb.__dashboardDb;
+}

@@ -209,18 +209,25 @@ const voiceRows: (typeof s.voices.$inferInsert)[] = VOICE_NAMES.map((name, i) =>
   };
 });
 
-const settingRows: (typeof s.sheetSettings.$inferInsert)[] = [
-  ["calling_enabled", "TRUE"],
-  ["only_allowed_numbers", "FALSE"],
-  ["calls_per_run", "5"],
-  ["max_attempts", "3"],
-  ["retry_after_minutes", "120"],
-].map(([key, value]) => ({ key, value, syncedAt }));
+const settingRows: (typeof s.sheetSettings.$inferInsert)[] = (
+  [
+    ["calling_enabled", "yes", "yes = the sheet starts calls by itself. no = it only collects results."],
+    ["only_allowed_numbers", "no", "yes = call only the test numbers."],
+    ["calls_per_run", "5", "How many calls may be running at the same time."],
+    ["max_attempts", "3", "How many times to try a person who does not pick up."],
+    ["retry_after_minutes", "120", "Wait this long before trying the same person again."],
+    ["call_start_hour", "9", "Calls start from this hour (24-hour clock, India time)."],
+    ["call_end_hour", "21", "No new calls from this hour."],
+    ["agent_id", "agent_sample_hindi", "The ElevenLabs agent that makes the calls."],
+  ] as const
+).map(([key, value, description]) => ({ key, value, description, syncedAt }));
 
 const leadRows: (typeof s.leads.$inferInsert)[] = [];
 const callRows: (typeof s.calls.$inferInsert)[] = [];
 const answerRows: (typeof s.callAnswers.$inferInsert)[] = [];
 const followUpRows: (typeof s.followUps.$inferInsert)[] = [];
+const sheetCallRows: (typeof s.sheetCalls.$inferInsert)[] = [];
+const paymentRows: (typeof s.payments.$inferInsert)[] = [];
 
 const LEAD_COUNT = 320;
 let callCounter = 0;
@@ -288,6 +295,21 @@ for (let i = 1; i <= LEAD_COUNT; i++) {
       syncedAt,
     });
 
+    sheetCallRows.push({
+      rowKey: conversationId,
+      dateTime: startedAt,
+      leadId,
+      phone,
+      durationSec: duration,
+      result: answered ? "answered" : "not answered",
+      leadStatus: leadStatus ?? (kind === "CALLBACK" ? "CALLBACK" : null),
+      summary,
+      conversationId,
+      fields: leadStatus ? { industry: answers[0].answer, objection: answers[2].answer } : {},
+      sheetRow: callCounter + 3,
+      syncedAt,
+    });
+
     if (leadStatus) {
       answerRows.push({
         serial: answerRows.length + 1,
@@ -318,8 +340,21 @@ for (let i = 1; i <= LEAD_COUNT; i++) {
     addCall(lastDay, leadStatus);
     lead.leadStatus = leadStatus;
     if (leadStatus === "HOT") {
-      lead.linkSent = "YES";
-      lead.paymentStatus = rand() < 0.4 ? "PAID" : "PENDING";
+      const paid = rand() < 0.4;
+      lead.linkSent = "yes";
+      lead.paymentStatus = paid ? "paid" : "pending";
+      paymentRows.push({
+        rowKey: `plink_sample_${leadId}`,
+        created: lead.lastCall,
+        linkId: `plink_sample_${leadId}`,
+        phone,
+        amountRs: 4999,
+        status: paid ? "paid" : "created",
+        paidAt: paid ? new Date(lead.lastCall!.getTime() + int(5, 600) * 60 * 1000) : null,
+        gateway: "sample",
+        sheetRow: paymentRows.length + 2,
+        syncedAt,
+      });
     }
   } else if (status === "RETRY" || status === "NO_ANSWER") {
     const tries = status === "NO_ANSWER" ? 3 : int(1, 2);
@@ -329,9 +364,15 @@ for (let i = 1; i <= LEAD_COUNT; i++) {
   } else if (status === "CALLBACK") {
     addCall(int(0, 4), "CALLBACK");
     // A mix of overdue, due today and upcoming callbacks.
-    const offsetHours = weighted([[-int(3, 40), 3], [int(1, 6), 4], [int(20, 70), 3]] as const);
-    lead.callbackTime = new Date(now + offsetHours * 60 * 60 * 1000);
-    lead.nextCallTime = lead.callbackTime;
+    // In real sheets the callback is often free text, so half of these are text only.
+    lead.leadStatus = "CALLBACK";
+    if (rand() < 0.5) {
+      lead.callbackText = pick(["4:00 p.m.", "tomorrow morning", "after 6 pm", "Sunday"]);
+    } else {
+      const offsetHours = weighted([[-int(3, 40), 3], [int(1, 6), 4], [int(20, 70), 3]] as const);
+      lead.callbackTime = new Date(now + offsetHours * 60 * 60 * 1000);
+      lead.nextCallTime = lead.callbackTime;
+    }
   } else if (status === "DNC") {
     addCall(int(1, 10), "COLD");
     lead.leadStatus = "COLD";
@@ -360,6 +401,8 @@ for (let i = 0; i < 14; i++) {
   followUpRows.push({
     date: lead.lastCall ?? syncedAt,
     leadId: lead.leadId,
+    name: lead.name,
+    email: lead.email,
     phone: lead.phone,
     question,
     type,
@@ -372,7 +415,7 @@ for (let i = 0; i < 14; i++) {
 
 // ---------- write it all in one go ----------
 db.transaction((tx) => {
-  for (const table of [s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.agents, s.voices, s.syncRuns]) {
+  for (const table of [s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.voices, s.syncRuns]) {
     tx.delete(table).run();
   }
   const chunk = <T>(rows: T[], size = 200) =>
@@ -384,6 +427,8 @@ db.transaction((tx) => {
   for (const part of chunk(leadRows)) tx.insert(s.leads).values(part).run();
   for (const part of chunk(callRows, 100)) tx.insert(s.calls).values(part).run();
   for (const part of chunk(answerRows, 100)) tx.insert(s.callAnswers).values(part).run();
+  for (const part of chunk(sheetCallRows, 100)) tx.insert(s.sheetCalls).values(part).run();
+  if (paymentRows.length) tx.insert(s.payments).values(paymentRows).run();
   tx.insert(s.followUps).values(followUpRows).run();
   tx.insert(s.syncRuns)
     .values({ source: "sample", startedAt: syncedAt, finishedAt: syncedAt, ok: true, message: "Sample data loaded" })
@@ -397,5 +442,5 @@ db.transaction((tx) => {
 console.log(
   `Sample data loaded: ${leadRows.length} leads, ${callRows.length} calls, ` +
     `${answerRows.length} call answers, ${followUpRows.length} follow-ups, ` +
-    `${agentRows.length} agents, ${voiceRows.length} voices.`,
+    `${paymentRows.length} payments, ${agentRows.length} agents, ${voiceRows.length} voices.`,
 );
