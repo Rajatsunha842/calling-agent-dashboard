@@ -94,3 +94,31 @@ Audio is not synced. Recordings are fetched on demand and cached in phase 4 (`GE
 - In the build workspace Node needs `NODE_USE_ENV_PROXY=1` to reach the internet, and the ElevenLabs key is added by the workspace's proxy: send no key header from code there.
 - The settings in the real sheet contain phone numbers and an email address. Never copy them into code, tests, sample data or these notes.
 - Sample phone numbers use the prefix `91 55555`, which no real Indian mobile number has. The CSV phone check in phase 6 will treat them as invalid; that is expected.
+
+## Phase 3: Overview page (DONE, shown on sample data)
+
+Built: `src/lib/range.ts`, `src/lib/format.ts`, `src/lib/overview.ts`, `src/lib/overview-actions.ts`,
+`src/components/overview/*`, `src/app/(dashboard)/page.tsx`.
+
+Owner's decisions for this page:
+- "Completed" = an answered call that recorded a lead status.
+- Inbound calls are shown separately (a note on the Calls placed tile); all tiles and charts count outbound calls only. Credits include every call.
+- Callbacks are listed with the callback text exactly as written, oldest first, with no due or overdue labels.
+
+How the numbers are defined:
+- Pickup rate = answered / (placed minus still ringing).
+- HOT, WARM, COLD = distinct people (by phone), using their latest call in the period that recorded a lead status.
+- Credits left = plan limit minus used, for the billing period (not the chosen date range).
+- Rupees = plan price (saved in `app_config.plan_price_inr`, entered on the page) divided by the plan's credit limit, times credits.
+- Funnel: leads in sheet now, then people dialed, answered, WARM or better, HOT in the period, then people with a paid row in the Payments tab in the period.
+- Queue counts are the Leads tab as it stands now, by `status`.
+- Days and hours are India time. Filters live in the address: `range` (today, 7d, 30d, custom), `from`, `to`, `agent`.
+
+Drill-down links already point at `/calls?from=&to=&agent=&direction=&outcome=&completed=&lead_status=` and
+`/leads?status=&lead_status=&lead=&followups=open`. Phase 4 must read these parameters.
+
+Checked in a browser: light, dark, phone (no sideways scroll), plan price save and clear, table view, hover details,
+custom range, agent filter, empty period, bad address values, clicking a bar. No console errors.
+Not checked: real data (neither sync has run on real keys yet).
+
+Next: phase 4 (Leads, then Calls and transcripts with audio). Wait for the owner's OK first.

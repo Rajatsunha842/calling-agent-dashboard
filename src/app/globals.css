@@ -25,6 +25,12 @@
   --input: oklch(0.91 0.008 265);
   --ring: oklch(0.5 0.19 272);
   --sidebar: oklch(1 0 0);
+  /* Chart colors: checked for color-blind safety against the card surface. */
+  --chart-answered: #257de0;
+  --chart-no-answer: #00b894;
+  --chart-failed: #f47230;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
 }
 
 .dark {
@@ -48,6 +54,11 @@
   --input: oklch(1 0 0 / 16%);
   --ring: oklch(0.68 0.16 272);
   --sidebar: oklch(0.19 0.013 265);
+  --chart-answered: #338ced;
+  --chart-no-answer: #00a888;
+  --chart-failed: #e76624;
+  --chart-grid: #303030;
+  --chart-axis: #474747;
 }
 
 @theme inline {

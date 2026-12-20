@@ -1,30 +1,265 @@
 import type { Metadata } from "next";
-import { Bot, MessageCircleQuestion, PhoneCall, Users } from "lucide-react";
-import { PhasePlaceholder } from "@/components/phase-placeholder";
-import { getRecordCounts } from "@/lib/data";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CallsPerDayChart, CreditsPerDayChart, PickupByHourChart } from "@/components/overview/charts";
+import { OverviewFilters } from "@/components/overview/filters";
+import { PlanPriceForm } from "@/components/overview/plan-price-form";
+import { formatNumber, formatPercent, formatRupees } from "@/lib/format";
+import { getAgentOptions, getOverview, getPlanPrice } from "@/lib/overview";
+import { resolveRange } from "@/lib/range";
+import { formatDate, formatDateTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Overview" };
 
-export default function OverviewPage() {
-  const counts = getRecordCounts();
+type Search = Promise<Record<string, string | string[] | undefined>>;
+
+function Tile({ label, value, note, href }: { label: string; value: string; note?: string; href: string }) {
   return (
-    <PhasePlaceholder
-      phase={3}
-      summary="The whole operation at a glance."
-      stats={[
-        { label: "Leads stored", value: counts.leads, icon: Users },
-        { label: "Calls stored", value: counts.calls, icon: PhoneCall },
-        { label: "Follow-up questions", value: counts.followUps, icon: MessageCircleQuestion },
-        { label: "Agents", value: counts.agents, icon: Bot },
-      ]}
-      planned={[
-        "Date range picker (Today, 7 days, 30 days, custom) and an agent filter",
-        "Number tiles: calls placed, answered, completed, HOT, WARM, COLD, credits spent and credits left",
-        "Spend: credits per day, cost per call and per HOT lead, shown in rupees too",
-        "Calling: calls per day by outcome, the Leads to Paid funnel, pickup rate by hour",
-        "Queue: how many leads are NEW, RETRY, CALLBACK, HOLD, DNC and DONE",
-        "Action lists: callbacks due, newest HOT leads, open follow-up questions",
-      ]}
-    />
+    <Link href={href} className="group rounded-xl border bg-card p-4 shadow-xs transition-colors hover:border-primary/50">
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        {label}
+        <ArrowRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
+      </div>
+      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+      {note ? <div className="mt-0.5 text-xs text-muted-foreground">{note}</div> : null}
+    </Link>
+  );
+}
+
+function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b py-2 last:border-0">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="text-right">
+        <span className="font-medium tabular-nums">{value}</span>
+        {note ? <span className="block text-xs text-muted-foreground tabular-nums">{note}</span> : null}
+      </span>
+    </div>
+  );
+}
+
+function ListCard({ title, description, count, href, empty, children }: { title: string; description: string; count: number; href: string; empty: string; children: React.ReactNode }) {
+  return (
+    <Card>
+      <CardHeader className="flex-row items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <CardTitle>
+            {title} <span className="font-normal text-muted-foreground tabular-nums">({formatNumber(count)})</span>
+          </CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
+        {count > 0 ? (
+          <Link href={href} className="shrink-0 text-sm text-primary hover:underline">
+            See all
+          </Link>
+        ) : null}
+      </CardHeader>
+      <CardContent>
+        {count === 0 ? <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">{empty}</p> : <ul className="divide-y">{children}</ul>}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default async function OverviewPage({ searchParams }: { searchParams: Search }) {
+  const params = await searchParams;
+  const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : undefined);
+  const range = resolveRange({ range: one("range"), from: one("from"), to: one("to") });
+  const agents = getAgentOptions();
+  const agentId = agents.some((a) => a.id === one("agent")) ? one("agent")! : null;
+  const data = getOverview(range, agentId);
+  const planPrice = getPlanPrice();
+  const { tiles, plan, spend, lists } = data;
+
+  const rupeesPerCredit = planPrice && plan && plan.creditsLimit > 0 ? planPrice / plan.creditsLimit : null;
+  const inRupees = (credits: number | null) => (rupeesPerCredit != null && credits != null ? formatRupees(credits * rupeesPerCredit) : undefined);
+  const credits = (value: number | null) => (value == null ? "—" : formatNumber(Math.round(value)));
+
+  const agentParam = agentId ? `&agent=${encodeURIComponent(agentId)}` : "";
+  const callsLink = (extra = "") => `/calls?from=${range.fromDay}&to=${range.toDay}${agentParam}${extra}`;
+  const settled = tiles.placed - tiles.ringing;
+  const funnelMax = Math.max(1, ...data.funnel.map((f) => f.value));
+  const splitTotal = spend.voiceCredits + spend.llmCredits;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <OverviewFilters range={range} agentId={agentId} agents={agents} />
+        <p className="text-sm text-muted-foreground">
+          Showing {range.key === "custom" ? range.label : range.label.toLowerCase()}
+          {range.key === "custom" ? "" : ` (${formatDate(range.from)}${range.fromDay === range.toDay ? "" : ` to ${formatDate(range.to.getTime() - 1)}`})`}
+          {agentId ? `, ${agents.find((a) => a.id === agentId)?.name ?? "one agent"} only` : ", all agents"}. Days are counted in India time.
+        </p>
+      </div>
+
+      <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile
+          label="Calls placed"
+          value={formatNumber(tiles.placed)}
+          note={[tiles.ringing ? `${formatNumber(tiles.ringing)} still ringing` : "", tiles.inbound ? `plus ${formatNumber(tiles.inbound)} calls received` : ""].filter(Boolean).join(", ") || "Calls the agent made"}
+          href={callsLink("&direction=outbound")}
+        />
+        <Tile label="Answered" value={formatNumber(tiles.answered)} note={`${formatPercent(tiles.answered, settled)} picked up`} href={callsLink("&direction=outbound&outcome=answered")} />
+        <Tile label="Completed" value={formatNumber(tiles.completed)} note={`${formatPercent(tiles.completed, tiles.answered)} of answered calls got a lead status`} href={callsLink("&direction=outbound&completed=yes")} />
+        <Tile label="Credits spent" value={formatNumber(tiles.creditsSpent)} note={inRupees(tiles.creditsSpent) ?? "Add the plan price below to see rupees"} href={callsLink()} />
+        <Tile label="HOT" value={formatNumber(tiles.hot)} note="People, by their latest call" href={callsLink("&lead_status=HOT")} />
+        <Tile label="WARM" value={formatNumber(tiles.warm)} note="People, by their latest call" href={callsLink("&lead_status=WARM")} />
+        <Tile label="COLD" value={formatNumber(tiles.cold)} note="People, by their latest call" href={callsLink("&lead_status=COLD")} />
+        <Tile
+          label="Credits left"
+          value={plan ? formatNumber(plan.creditsLeft) : "—"}
+          note={plan ? `of ${formatNumber(plan.creditsLimit)} this billing period${plan.resetsAt ? `, resets ${formatDate(plan.resetsAt)}` : ""}` : "Not known until ElevenLabs is connected"}
+          href="/settings"
+        />
+      </section>
+
+      {!data.hasCalls ? (
+        <p className="rounded-xl border border-dashed bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+          No calls were found for this period{agentId ? " and agent" : ""}. Try a longer date range.
+        </p>
+      ) : null}
+
+      <section aria-labelledby="spend-heading" className="flex flex-col gap-3">
+        <h2 id="spend-heading" className="text-lg font-semibold">Spend</h2>
+        <div className="grid gap-3 lg:grid-cols-3">
+          <CreditsPerDayChart data={data.days} rupeesPerCredit={rupeesPerCredit} className="lg:col-span-2" />
+          <Card>
+            <CardHeader>
+              <CardTitle>What calls cost</CardTitle>
+              <CardDescription>Credits in this period, averaged out.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div>
+                <Figure label="Per call" value={credits(spend.perCall)} note={inRupees(spend.perCall)} />
+                <Figure label="Per answered call" value={credits(spend.perAnswered)} note={inRupees(spend.perAnswered)} />
+                <Figure label="Per HOT lead" value={credits(spend.perHot)} note={inRupees(spend.perHot)} />
+              </div>
+              {splitTotal > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <div className="text-sm text-muted-foreground">Where the credits go</div>
+                  <div className="flex h-3 gap-0.5 overflow-hidden rounded-sm" role="img" aria-label={`Voice and calling ${formatPercent(spend.voiceCredits, splitTotal)}, language model ${formatPercent(spend.llmCredits, splitTotal)}`}>
+                    <div style={{ width: `${(spend.voiceCredits / splitTotal) * 100}%`, background: "var(--chart-answered)" }} />
+                    <div className="flex-1" style={{ background: "var(--chart-no-answer)" }} />
+                  </div>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    <li className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 text-muted-foreground"><span className="size-2.5 rounded-sm" style={{ background: "var(--chart-answered)" }} />Voice and calling</span>
+                      <span className="tabular-nums">{formatNumber(spend.voiceCredits)} ({formatPercent(spend.voiceCredits, splitTotal)})</span>
+                    </li>
+                    <li className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 text-muted-foreground"><span className="size-2.5 rounded-sm" style={{ background: "var(--chart-no-answer)" }} />Language model</span>
+                      <span className="tabular-nums">{formatNumber(spend.llmCredits)} ({formatPercent(spend.llmCredits, splitTotal)})</span>
+                    </li>
+                  </ul>
+                  {spend.otherCredits > 0 ? <p className="text-xs text-muted-foreground">{formatNumber(spend.otherCredits)} more credits are from calls whose breakdown is not known yet.</p> : null}
+                </div>
+              ) : null}
+              <div className="flex flex-col gap-1.5 border-t pt-3">
+                <PlanPriceForm price={planPrice} />
+                <p className="text-xs text-muted-foreground">
+                  {rupeesPerCredit != null
+                    ? `1,000 credits are counted as ${formatRupees(rupeesPerCredit * 1000)}: the plan price divided by the ${formatNumber(plan!.creditsLimit)} credits in the plan.`
+                    : plan
+                      ? "Enter what you pay each month to also see costs in rupees."
+                      : "Rupees appear once ElevenLabs is connected and the plan price is entered."}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      <section aria-labelledby="calling-heading" className="flex flex-col gap-3">
+        <h2 id="calling-heading" className="text-lg font-semibold">Calling</h2>
+        <div className="grid gap-3 lg:grid-cols-3">
+          <CallsPerDayChart data={data.days} drillBase={agentParam} className="lg:col-span-2" />
+          <Card>
+            <CardHeader>
+              <CardTitle>From lead to paid</CardTitle>
+              <CardDescription>How many people reach each step in this period.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ol className="flex flex-col gap-2.5">
+                {data.funnel.map((step, i) => (
+                  <li key={step.stage} title={step.note}>
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span>{step.stage}</span>
+                      <span className="tabular-nums">
+                        <span className="font-medium">{formatNumber(step.value)}</span>
+                        {i > 0 ? <span className="ml-1.5 text-xs text-muted-foreground">{formatPercent(step.value, data.funnel[i - 1].value)} of previous</span> : null}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-2.5">
+                      <div className="h-full rounded-r-sm" style={{ width: `${Math.max(step.value > 0 ? 1 : 0, (step.value / funnelMax) * 100)}%`, background: "var(--chart-answered)" }} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {data.paidAmountRs > 0 ? <p className="mt-3 text-xs text-muted-foreground">Payments received in this period: {formatRupees(data.paidAmountRs)}.</p> : null}
+            </CardContent>
+          </Card>
+        </div>
+        <PickupByHourChart data={data.hours} />
+      </section>
+
+      <section aria-labelledby="queue-heading" className="flex flex-col gap-3">
+        <div>
+          <h2 id="queue-heading" className="text-lg font-semibold">Queue</h2>
+          <p className="text-sm text-muted-foreground">Where the {formatNumber(data.totalLeads)} leads in the sheet stand right now.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {data.queue.map((item) => (
+            <Link key={item.status} href={`/leads?status=${encodeURIComponent(item.status)}`} className="rounded-xl border bg-card p-4 shadow-xs transition-colors hover:border-primary/50">
+              <div className="text-sm text-muted-foreground">{item.status}</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums">{formatNumber(item.count)}</div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="todo-heading" className="flex flex-col gap-3">
+        <h2 id="todo-heading" className="text-lg font-semibold">Needs attention</h2>
+        <div className="grid gap-3 lg:grid-cols-3">
+          <ListCard title="Callbacks waiting" description="Asked to be called back. Oldest first, in their own words." count={lists.callbackCount} href="/leads?status=CALLBACK" empty="Nobody is waiting for a callback.">
+            {lists.callbacks.map((lead) => (
+              <li key={lead.leadId} className="py-2.5">
+                <Link href={`/leads?lead=${encodeURIComponent(lead.leadId)}`} className="block hover:text-primary">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-medium">{lead.name || "No name"}</span>
+                    <span className="shrink-0 text-sm tabular-nums">{lead.callbackText || (lead.callbackTime ? formatDateTime(lead.callbackTime) : "No time given")}</span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">{lead.lastCall ? `Asked on ${formatDateTime(lead.lastCall)}` : "Call time not recorded"}</div>
+                </Link>
+              </li>
+            ))}
+          </ListCard>
+          <ListCard title="Newest HOT leads" description="Most recently called first." count={lists.hotLeadCount} href="/leads?lead_status=HOT" empty="No HOT leads yet.">
+            {lists.hotLeads.map((lead) => (
+              <li key={lead.leadId} className="py-2.5">
+                <Link href={`/leads?lead=${encodeURIComponent(lead.leadId)}`} className="block hover:text-primary">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-medium">{lead.name || "No name"}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{lead.lastCall ? formatDate(lead.lastCall) : ""}</span>
+                  </div>
+                  <div className="line-clamp-2 text-xs text-muted-foreground">{lead.summary || "No summary"}</div>
+                </Link>
+              </li>
+            ))}
+          </ListCard>
+          <ListCard title="Open follow-up questions" description="Questions the agent could not answer on the call." count={lists.openFollowUpCount} href="/leads?followups=open" empty="No open questions.">
+            {lists.openFollowUps.map((item) => (
+              <li key={item.id} className="py-2.5">
+                <div className="line-clamp-2 text-sm">{item.question || "No question text"}</div>
+                <div className="text-xs text-muted-foreground">
+                  {item.name || "No name"}
+                  {item.date ? `, ${formatDate(item.date)}` : ""}
+                </div>
+              </li>
+            ))}
+          </ListCard>
+        </div>
+      </section>
+    </div>
   );
 }
