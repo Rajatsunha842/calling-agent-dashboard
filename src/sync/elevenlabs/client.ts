@@ -7,6 +7,7 @@
  *   GET /v1/convai/agents            GET /v1/convai/agents/{agent_id}
  *   GET /v2/voices
  *   GET /v1/convai/conversations     GET /v1/convai/conversations/{conversation_id}
+ *   GET /v1/convai/conversations/{conversation_id}/audio   (the recording, fetched when someone plays it)
  */
 
 export class ElevenLabsError extends Error {}
@@ -19,7 +20,11 @@ export function elevenLabsConfig() {
 }
 
 export type Params = Record<string, string | number | boolean | undefined>;
-export type ElevenLabsApi = { get: <T>(path: string, params?: Params) => Promise<T> };
+export type ElevenLabsApi = {
+  get: <T>(path: string, params?: Params) => Promise<T>;
+  /** Fetches a file (a call recording). Still a GET, so it changes nothing. */
+  getFile: (path: string) => Promise<{ data: Buffer; contentType: string } | null>;
+};
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -54,5 +59,16 @@ export function createElevenLabsApi(): ElevenLabsApi {
       throw new ElevenLabsError(`ElevenLabs answered with an error (${response.status}) for ${path}.`);
     }
   }
-  return { get };
+  async function getFile(path: string) {
+    const response = await fetch(`${config!.base}${path}`, {
+      method: "GET",
+      headers: { "xi-api-key": config!.apiKey },
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (response.status === 404) return null;
+    if (response.status === 401) throw new ElevenLabsError("ElevenLabs did not accept the API key. Check ELEVENLABS_API_KEY in .env.");
+    if (!response.ok) throw new ElevenLabsError(`ElevenLabs answered with an error (${response.status}) for the recording.`);
+    return { data: Buffer.from(await response.arrayBuffer()), contentType: response.headers.get("content-type") ?? "audio/mpeg" };
+  }
+  return { get, getFile };
 }

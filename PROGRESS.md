@@ -121,4 +121,30 @@ Checked in a browser: light, dark, phone (no sideways scroll), plan price save a
 custom range, agent filter, empty period, bad address values, clicking a bar. No console errors.
 Not checked: real data (neither sync has run on real keys yet).
 
-Next: phase 4 (Leads, then Calls and transcripts with audio). Wait for the owner's OK first.
+
+## Phase 4: Leads, then Calls and transcripts (DONE, shown on sample data)
+
+Built: `src/lib/leads.ts`, `src/lib/calls.ts`, `src/lib/people.ts`, `src/lib/csv.ts`, `src/lib/recordings.ts`,
+`src/lib/clock.ts`, `src/components/data/*`, `src/components/calls/call-player.tsx`, pages `leads`, `calls`,
+`calls/[id]`, and routes `api/leads/export`, `api/calls/[id]/audio`, `api/calls/[id]/transcript`.
+
+- Leads: search (name, phone, email, lead ID), filters for status, lead status, payment status, "has an open
+  question" and "include removed leads", 50 per page, newest call first. Clicking a row opens a side panel
+  (`?lead=ID`) with contact, standing, summary, every call, question answers, follow-up questions and payment links.
+  Export sends the whole filtered list as CSV (cells starting with = + - @ get a leading quote so spreadsheets do not run them).
+- Calls: filters for dates (India days), outcome, lead status, minimum seconds, agent, who called, completed only,
+  and a text search inside transcripts and summaries. A call page shows the recording next to the conversation as a
+  chat; clicking a time jumps the recording; the line being spoken is highlighted. Download buttons for both.
+- A call is matched to a lead by the lead's `conversation_id`, or by the last ten digits of the phone number
+  (`phoneKey` in `src/lib/people.ts`), because the sheet and ElevenLabs may write numbers differently.
+- Recordings: fetched with `GET /v1/convai/conversations/{id}/audio` the first time someone plays one, then kept in
+  `data/recordings/`. With sample data a silent file of the right length is made instead, and the page says so.
+- All of this is read only. The ElevenLabs client still only sends GET requests.
+
+Checked in a browser: every filter, search, paging, CSV download, side panel open and close, unknown lead, transcript
+link, text search, time jump (audio moved to 0:22 and played), both downloads, a call with no recording, an unknown
+call, phone width, and that the export and audio addresses answer 401 when logged out. No console errors.
+Not checked: fetching a real recording from ElevenLabs (no working key in the build workspace).
+
+Next: phase 5 (Voices, then Agents). This is the first phase that can change something (publishing an agent).
+Wait for the owner's OK first.

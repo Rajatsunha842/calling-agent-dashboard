@@ -4,9 +4,9 @@ A private web dashboard for an AI calling agent. It shows what the agent did
 (calls, leads, spend) in one place, so you do not have to open the Google Sheet
 and the ElevenLabs site.
 
-**Status:** phases 1 to 3 of 6 are built: login, layout, database, the
-read-only sync from the Google Sheet and ElevenLabs, and the Overview page. The
-Leads and Calls pages come next. See [PROGRESS.md](PROGRESS.md).
+**Status:** phases 1 to 4 of 6 are built: login, layout, database, the
+read-only sync from the Google Sheet and ElevenLabs, and the Overview, Leads
+and Calls pages. Voices and Agents come next. See [PROGRESS.md](PROGRESS.md).
 
 ## What you need
 

@@ -76,6 +76,7 @@ function detail(id: string): ApiConversationDetail {
 function fakeApi(conversations: ApiConversationSummary[]) {
   const requests: string[] = [];
   const api: ElevenLabsApi = {
+    getFile: async () => null,
     async get<T>(pathName: string, params: Params = {}): Promise<T> {
       requests.push(pathName);
       const answer = (): unknown => {
