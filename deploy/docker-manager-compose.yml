@@ -1,0 +1,28 @@
+# For servers that manage Docker apps from a control panel and already run the
+# Traefik web gateway (for example Hostinger's Docker Manager).
+# It uses the ready-made image, so nothing is built on the server.
+#
+# Values the panel must provide:
+#   IMAGE               the image address, e.g. ghcr.io/your-github-name/calling-agent-dashboard:latest
+#   TRAEFIK_HOST        the server's own host name; the dashboard opens at https://<project name>.<TRAEFIK_HOST>
+#   DASHBOARD_PASSWORD  the password your team types to open the dashboard
+services:
+  dashboard:
+    image: ${IMAGE}
+    restart: unless-stopped
+    ports:
+      - "3000"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.rule=Host(`${COMPOSE_PROJECT_NAME}.${TRAEFIK_HOST}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.entrypoints=websecure
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.tls.certresolver=letsencrypt
+      - traefik.http.services.${COMPOSE_PROJECT_NAME}.loadbalancer.server.port=3000
+    environment:
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD}
+      - TZ=Asia/Kolkata
+    volumes:
+      - dashboard_data:/app/data
+
+volumes:
+  dashboard_data:
