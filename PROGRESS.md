@@ -218,3 +218,16 @@ NOT verified, tell the owner:
 
 All six phases are built. Next: the owner chooses a hosting service and does the first real run (README, "Before the
 first real use").
+
+## Hosting (Docker files written; NOT yet run on the owner's server)
+
+Owner's answers: a Hostinger VPS that already runs n8n and other apps in Docker; no domain yet; the owner runs the
+commands by copy and paste.
+
+- `Dockerfile`, `docker-compose.yml`, `server.sh` (asks for the password on first run, then builds and starts),
+  `scripts/docker-start.sh`, guide in `HOSTING.md`. Data and the settings file live in `data/` (`ENV_FILE=/app/data/.env`).
+- Served on port 3210 (`DASHBOARD_PORT` changes it), plain http for now.
+- Checked in the build workspace: the image builds, `server.sh` creates the settings file, login works, every page
+  opens on an empty install, a saved connection survives a restart.
+- NOT done: a secure https address. It depends on what gateway (Traefik, Nginx) the server already has. Ask the owner
+  for the list of running containers before proposing steps.

@@ -6,7 +6,8 @@ import path from "node:path";
  * Saves connection details into the server's .env file and makes them
  * active straight away. Values never travel back to the browser.
  */
-const envPath = () => path.resolve(/* turbopackIgnore: true */ process.cwd(), ".env");
+// ENV_FILE is set when the dashboard runs in Docker, where the settings file sits in the data folder.
+const envPath = () => path.resolve(/* turbopackIgnore: true */ process.env.ENV_FILE?.trim() || path.join(process.cwd(), ".env"));
 const ALLOWED = new Set(["ELEVENLABS_API_KEY", "GOOGLE_SHEET_ID", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY"]);
 
 export function saveEnvValues(updates: Record<string, string>) {

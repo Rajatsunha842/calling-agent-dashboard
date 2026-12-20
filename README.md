@@ -110,9 +110,9 @@ has been ringing for 15 minutes.
 
 ## Putting it online
 
-The dashboard keeps its data in a file, so it needs a server with a permanent
-disk. The step-by-step guide for this is written at the end of the project,
-once the hosting service is chosen (see the open questions in PROGRESS.md).
+The dashboard keeps its data in a file, so it needs a server that stays on and
+has a permanent disk. For a server that has Docker (for example a VPS that
+already runs n8n), follow [HOSTING.md](HOSTING.md): two commands set it up.
 
 ## Safety rules the dashboard follows
 

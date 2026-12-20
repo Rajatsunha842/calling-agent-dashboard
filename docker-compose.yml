@@ -1,0 +1,12 @@
+# Runs the dashboard beside the other Docker apps on the server.
+# Start or update it with:  ./server.sh
+services:
+  dashboard:
+    build: .
+    container_name: calling-agent-dashboard
+    restart: unless-stopped
+    ports:
+      # Left: the port on the server (change with DASHBOARD_PORT). Right: inside the container.
+      - "${DASHBOARD_PORT:-3210}:3000"
+    volumes:
+      - ./data:/app/data
