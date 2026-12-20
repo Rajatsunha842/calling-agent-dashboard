@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // The dashboard is private and every page shows live data, so pages are
+  // rendered per request rather than cached.
+  serverExternalPackages: ["better-sqlite3"],
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

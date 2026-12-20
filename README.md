@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Calling Agent Dashboard
 
-## Getting Started
+A private web dashboard for an AI calling agent. It shows what the agent did
+(calls, leads, spend) in one place, so you do not have to open the Google Sheet
+and the ElevenLabs site.
 
-First, run the development server:
+**Status:** phase 1 of 6 is built. The dashboard runs with invented sample data.
+Real data is connected in phase 2. See [PROGRESS.md](PROGRESS.md).
+
+## What you need
+
+- A computer or server with [Node.js](https://nodejs.org) version 22 or newer.
+- This project folder.
+
+## Start it (sample data)
+
+1. Open a terminal in this folder.
+2. Install the parts the dashboard needs. This is only needed once.
+
+   ```bash
+   npm install
+   ```
+
+3. Start the dashboard.
+
+   ```bash
+   npm run demo
+   ```
+
+4. The first time, it stops and asks you to choose a password:
+   - Open the file named `.env` in this folder (it was just created).
+   - Type your password after `DASHBOARD_PASSWORD=` and save the file.
+   - Run `npm run demo` again.
+5. Open <http://localhost:3000> in your browser and log in with that password.
+
+`npm run demo` refills the database with invented sample data every time it
+starts. It refuses to do that once real data has been synced.
+
+## Start it (real use)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run live
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+This prepares the database, builds the dashboard and starts it on port 3000
+without touching the data. Until phase 2 is built it shows whatever is already
+in the database.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Settings (`.env`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All keys and passwords live only in the `.env` file on the server. They are
+never sent to the browser and the file is never saved to GitHub.
+`.env.example` lists every setting with an explanation.
 
-## Learn More
+| Setting | What it is |
+|---|---|
+| `DASHBOARD_PASSWORD` | The one password your team shares to log in. |
+| `SESSION_SECRET` | Random text that signs logins. Created for you. Changing it logs everyone out. |
+| `DATABASE_PATH` | Where the dashboard keeps its own copy of the data. |
+| `ELEVENLABS_API_KEY` | Your ElevenLabs API key (from phase 2). |
+| `GOOGLE_SHEET_ID` | The ID of your leads sheet (from phase 2). |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | The Google robot account that reads the sheet (from phase 2). |
 
-To learn more about Next.js, take a look at the following resources:
+To change the password, edit `DASHBOARD_PASSWORD` in `.env` and restart.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Connecting Google Sheets (needed from phase 2)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The dashboard reads your sheet through a "service account": a robot Google
+account that only sees the sheets you share with it.
 
-## Deploy on Vercel
+1. Go to <https://console.cloud.google.com> and sign in.
+2. Create a project (top bar, project menu, **New project**). Any name works.
+3. Open **APIs & Services → Library**, search for **Google Sheets API** and press **Enable**.
+4. Open **APIs & Services → Credentials**, press **Create credentials → Service account**, give it a name and press **Done**.
+5. Click the new service account, open the **Keys** tab, press **Add key → Create new key → JSON**. A file downloads. Keep it private.
+6. Open that file in a text editor. Copy `client_email` into `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `private_key` into `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` in `.env`.
+7. Open your Google Sheet, press **Share**, and paste the `client_email` address. Choose **Viewer** for now. It needs **Editor** only from phase 6, when the dashboard edits the Settings tab and adds uploaded leads.
+8. Copy the sheet ID from the sheet's web address (the long text between `/d/` and `/edit`) into `GOOGLE_SHEET_ID`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Google changes the wording of these screens from time to time. These steps will
+be checked against the live screens and corrected in phase 2.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Connecting ElevenLabs (needed from phase 2)
+
+In ElevenLabs, open your profile menu, choose **API keys**, create a key and
+paste it into `ELEVENLABS_API_KEY` in `.env`. The exact permissions the key
+needs will be listed here in phase 2.
+
+## Putting it online
+
+The dashboard keeps its data in a file, so it needs a server with a permanent
+disk. The step-by-step guide for this is written at the end of the project,
+once the hosting service is chosen (see the open questions in PROGRESS.md).
+
+## Safety rules the dashboard follows
+
+- Phases 1 to 4 only read. They never place calls, change an agent or write to the sheet.
+- The Google Sheet stays in charge of dialing. The dashboard will only ever write to the Settings tab and add uploaded leads, each after a confirmation.
+- Agent changes are saved as drafts and published only when you press Publish and confirm.
+- All times are shown in India time.
+
+## For developers
+
+- Next.js (App Router), TypeScript, Tailwind, shadcn/ui components, Recharts.
+- SQLite through Drizzle. Schema: `src/db/schema.ts`. Migrations: `drizzle/`.
+- Login: `src/proxy.ts` and `src/lib/auth.ts` (signed httpOnly cookie).
+- Scripts: `npm run db:generate`, `db:migrate`, `db:seed`, `lint`, `typecheck`.
+- The shadcn/ui components in `src/components/ui` were written by hand in the standard shadcn layout, so more can be added with the shadcn CLI.
