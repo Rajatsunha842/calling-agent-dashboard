@@ -146,5 +146,44 @@ link, text search, time jump (audio moved to 0:22 and played), both downloads, a
 call, phone width, and that the export and audio addresses answer 401 when logged out. No console errors.
 Not checked: fetching a real recording from ElevenLabs (no working key in the build workspace).
 
-Next: phase 5 (Voices, then Agents). This is the first phase that can change something (publishing an agent).
-Wait for the owner's OK first.
+
+## Phase 5: Voices, then Agents (DONE on sample data; real publish NOT yet tried)
+
+Owner's decisions:
+- Publish goes straight to live (the agent's Main branch, which carries 100% of calls), after a confirm step.
+- Editable settings: prompt, first message, voice, language, call timing (longest call, wait before speaking again,
+  hang up after silence), voice tuning (speed, stability, similarity), AI model (language model, temperature).
+
+What was found on ElevenLabs (read only): every agent is versioned; an update with no branch id writes a new version
+on Main. The live agent has an empty first message (the other person speaks first).
+
+Built:
+- `src/lib/agent-fields.ts`: the editable settings and where each sits under `conversation_config`.
+- `src/lib/agent-publish.ts`: drafts, publish, restore. Tables `agent_drafts` and `agent_versions` (migration 0001).
+- `src/sync/elevenlabs/write.ts`: the ONLY file that writes to ElevenLabs. Two actions:
+  `PATCH /v1/convai/agents/{id}` (only the changed fields) and `POST /v1/text-to-speech/{voice_id}` (test line).
+- Publish flow: confirm, then read the agent fresh; if any editable setting changed on ElevenLabs since the draft
+  began, stop and show the new values; else send the change, store before and after, remove the draft.
+- Restore: makes a draft of the earlier values; it goes live only through the same publish step.
+- With sample data nothing is sent: publishing changes the local copy only, and voices play a placeholder tone.
+- Agents list: calls, pickup rate, HOT rate, average length, credits per call over the last 30 days.
+- Voices: grid with search, language filter, favourites (kept in the dashboard only), sample playback, a test line
+  (300 characters at most, spoken with the chosen agent's speech model), and "Use this voice" which makes a draft.
+- The language model list comes from `GET /v1/convai/llm/list` when connected.
+
+Checked: 8 automated tests for drafts, publish, stop-when-changed-elsewhere, restore and sample mode (`npm test`,
+18 in all). In a browser on sample data: edit, save, compare, cancel, publish, restore, discard, favourites, search,
+test line, sample, use this voice, unknown agent, phone width. The exact requests were checked against a local
+stand-in server (method, address, key header, body, and a 422 error turned into a readable message).
+
+NOT verified, tell the owner:
+- No real publish or test line has been sent to ElevenLabs (no working key in the build workspace, and the live agent
+  must not be touched in testing). First real try should be on the draft agent that takes no calls.
+- The "Talk to this agent" address (`https://elevenlabs.io/app/talk-to?agent_id=...`) could not be confirmed from the
+  ElevenLabs docs (their site is not reachable from the build workspace). Check it opens on first use.
+- Allowed ranges for speed, stability and similarity are enforced by ElevenLabs; the editor only does basic checks and
+  shows ElevenLabs' own message if a value is refused.
+- The API key needs write access to Agents (publish) and Text to Speech (test line).
+
+Next: phase 6 (Settings: connections, call settings, CSV upload, backups). It writes to the Google Sheet, which needs
+a wider Google permission than the read-only one used so far. Wait for the owner's OK first.

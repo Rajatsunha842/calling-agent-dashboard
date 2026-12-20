@@ -260,3 +260,41 @@ export const appConfig = sqliteTable("app_config", {
   key: text("key").primaryKey(),
   value: text("value"),
 });
+
+/** The agent settings the dashboard can edit, keyed by field name. */
+export type AgentValues = Record<string, string | number | null>;
+
+/**
+ * Edits to an agent that are not live yet. One draft per agent. Nothing
+ * here reaches ElevenLabs until someone presses Publish and confirms.
+ */
+export const agentDrafts = sqliteTable("agent_drafts", {
+  agentId: text("agent_id").primaryKey(),
+  /** Only the fields that differ from the live agent. */
+  changes: text("changes", { mode: "json" }).$type<AgentValues>().notNull(),
+  /** The live values when the draft was started, to notice changes made elsewhere. */
+  base: text("base", { mode: "json" }).$type<AgentValues>().notNull(),
+  /** Why the draft exists: edit, voice (picked on the Voices page) or restore. */
+  origin: text("origin").notNull().default("edit"),
+  updatedAt: ts("updated_at").notNull(),
+});
+
+/** One row per publish: what the agent was before and after, for rollback. */
+export const agentVersions = sqliteTable(
+  "agent_versions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    agentId: text("agent_id").notNull(),
+    publishedAt: ts("published_at").notNull(),
+    /** edit, voice or restore. */
+    origin: text("origin").notNull(),
+    /** Every editable value just before this publish. */
+    before: text("before", { mode: "json" }).$type<AgentValues>().notNull(),
+    /** Every editable value just after it. */
+    after: text("after", { mode: "json" }).$type<AgentValues>().notNull(),
+    changedFields: text("changed_fields", { mode: "json" }).$type<string[]>().notNull(),
+    /** False when it was only tried on the sample data. */
+    sentToElevenLabs: integer("sent_to_elevenlabs", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [index("agent_versions_agent_idx").on(t.agentId)],
+);

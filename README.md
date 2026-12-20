@@ -4,9 +4,9 @@ A private web dashboard for an AI calling agent. It shows what the agent did
 (calls, leads, spend) in one place, so you do not have to open the Google Sheet
 and the ElevenLabs site.
 
-**Status:** phases 1 to 4 of 6 are built: login, layout, database, the
-read-only sync from the Google Sheet and ElevenLabs, and the Overview, Leads
-and Calls pages. Voices and Agents come next. See [PROGRESS.md](PROGRESS.md).
+**Status:** phases 1 to 5 of 6 are built: login, layout, database, the
+read-only sync from the Google Sheet and ElevenLabs, and the Overview, Leads,
+Calls, Voices and Agents pages. Settings comes next. See [PROGRESS.md](PROGRESS.md).
 
 ## What you need
 
@@ -96,7 +96,7 @@ Google changes the wording of these screens from time to time.
 ## Connecting ElevenLabs
 
 1. In ElevenLabs, open **Developers → API keys** and create a key.
-2. If you restrict the key, give it **read** access to ElevenLabs Agents (conversations and agents), Voices and User. Read access is all the dashboard needs until phase 5.
+2. If you restrict the key, give it **read** access to ElevenLabs Agents (conversations and agents), Voices and User. That covers everything except two actions: **publishing agent edits** needs write access to ElevenLabs Agents, and the **voice test line** needs access to Text to Speech. Without them the dashboard still works, and those two buttons show a clear message.
 3. Paste it into `ELEVENLABS_API_KEY` in `.env` and restart the dashboard.
 
 The first sync reads your whole call history and can take a few minutes.
@@ -128,3 +128,12 @@ once the hosting service is chosen (see the open questions in PROGRESS.md).
 - Sync code: `src/sync/`. Tests: `npm test`.
 - Scripts: `npm run db:generate`, `db:migrate`, `db:seed`, `sync`, `lint`, `typecheck`, `test`.
 - The shadcn/ui components in `src/components/ui` were written by hand in the standard shadcn layout, so more can be added with the shadcn CLI.
+
+## Editing an agent safely
+
+- Typing in the editor and pressing **Save as draft** changes nothing on ElevenLabs. The draft lives only in the dashboard.
+- The draft box shows **Live now** next to **Draft** for every changed setting, and the prompt line by line.
+- **Publish…** asks you to confirm. Only then is the change sent, and the very next call uses it.
+- Just before sending, the dashboard looks at the agent again. If someone changed it on the ElevenLabs site meanwhile, it stops and shows you the newest values first.
+- Every publish keeps a copy under **Earlier versions**. **Restore this version** prepares a draft with the old values, which you publish the same way.
+- On the Voices page, **Use this voice…** only prepares such a draft. **Speak my line** uses ElevenLabs credits each time.

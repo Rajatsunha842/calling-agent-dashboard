@@ -165,6 +165,19 @@ const MISSED_HOURS = [[9, 6], [10, 5], [11, 4], [12, 4], [13, 7], [14, 8], [15, 
 // ---------- build everything ----------
 const syncedAt = new Date(now);
 
+/** A stand-in for the settings ElevenLabs returns for an agent, so the editor can be tried. */
+const sampleAgentConfig = (id: string, name: string, prompt: string, firstMessage: string, voiceId: string, language: string) => ({
+  agent_id: id,
+  name,
+  tags: ["Sample"],
+  conversation_config: {
+    agent: { first_message: firstMessage, language, prompt: { prompt, llm: "sample-model", temperature: 0.3 } },
+    tts: { voice_id: voiceId, model_id: "sample-voice-model", speed: 1, stability: 0.5, similarity_boost: 0.75 },
+    turn: { turn_timeout: 7, silence_end_call_timeout: 25 },
+    conversation: { max_duration_seconds: 420 },
+  },
+});
+
 const agentRows: (typeof s.agents.$inferInsert)[] = [
   {
     id: "agent_sample_hindi",
@@ -176,7 +189,7 @@ const agentRows: (typeof s.agents.$inferInsert)[] = [
     language: "hi",
     llm: "sample-model",
     tags: ["Sample"],
-    raw: { sample: true },
+    raw: {},
     syncedAt,
   },
   {
@@ -189,10 +202,11 @@ const agentRows: (typeof s.agents.$inferInsert)[] = [
     language: "en",
     llm: "sample-model",
     tags: ["Sample"],
-    raw: { sample: true },
+    raw: {},
     syncedAt,
   },
 ];
+for (const row of agentRows) row.raw = sampleAgentConfig(row.id, row.name, row.prompt ?? "", row.firstMessage ?? "", row.voiceId ?? "", row.language ?? "en");
 
 const VOICE_NAMES = ["Asha", "Vikram", "Leela", "Kiran", "Maya", "Rishi", "Zoya", "Omkar", "Nora", "Ethan", "Priya", "Sameer"];
 const voiceRows: (typeof s.voices.$inferInsert)[] = VOICE_NAMES.map((name, i) => {
@@ -433,7 +447,7 @@ for (let i = 0; i < 14; i++) {
 
 // ---------- write it all in one go ----------
 db.transaction((tx) => {
-  for (const table of [s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.voices, s.subscription, s.syncRuns]) {
+  for (const table of [s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.agentDrafts, s.agentVersions, s.voices, s.subscription, s.syncRuns]) {
     tx.delete(table).run();
   }
   const chunk = <T>(rows: T[], size = 200) =>
