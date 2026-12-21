@@ -297,3 +297,10 @@ fixed); login, wrong password, log out, sync button, filters, CSV export, editin
 use of the toolbar, grid and call panel all pass; a brand-new empty database shows the right empty screens. Overview
 is byte-identical to the baseline in light and dark. To publish: merge `call-sheet` into `main`, wait for the image
 build, then "update" the `dashboard` project. The start script runs migration `0002` by itself.
+
+Call sheet redesign: PUBLISHED (all five phases). Checked on the live address, read-only: login, every page loads,
+the Leads call sheet and the new Calls table are shown, the database upgrade ran by itself, Overview layout unchanged.
+The owner has since entered an ElevenLabs key and a sheet ID on the live site; real calls now sync. The Google service
+account is still not set up, so Leads is empty on the live site and the call sheet has not been used on real leads.
+To go back: in the `dashboard` project's values set IMAGE to the image tagged with the full commit id of
+`backup-before-call-sheet`, then redeploy. The extra `team_leads` table does not disturb the older version.
