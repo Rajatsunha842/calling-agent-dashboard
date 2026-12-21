@@ -320,3 +320,9 @@ The owner's Google policy blocks service account keys, so the sheet is reached t
   the sheet does not show as DNC, with lead ID, name, phone, a count and a CSV export. The dashboard writes nothing.
 - Tests: `tests/apps-script.test.ts` runs the real script in a stand-in (`tests/helpers/fake-apps-script.ts`).
 - NOT verified: the real Google web app (redirect, "Anyone" access, time limits) and the owner's real sheet.
+
+Sheet connection: PUBLISHED (the dashboard side). The live Connections page shows "Apps Script link" and "Secret";
+the saved ElevenLabs key was kept. The owner has not created the Apps Script yet (setup is being done step by step).
+Git tags do not reach GitHub from the build workspace (the push says "up-to-date" but no tag arrives). Backups are
+therefore kept as branches: `backup/before-restyle`, `backup/before-call-sheet`, `backup/before-sheet-bridge`. Each has
+a ready-made image tagged with its full commit id.
