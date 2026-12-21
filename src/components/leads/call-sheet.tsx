@@ -118,7 +118,7 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
       if (!response.ok) throw new Error("The list could not be loaded.");
       const page = (await response.json()) as SheetPage;
       if (id !== request.current) return;
-      setData((old) => (quiet ? { ...old, counts: page.counts, toCall: page.toCall } : offset === 0 ? page : { ...page, rows: [...old.rows, ...page.rows.filter((r) => !old.rows.some((o) => o.leadId === r.leadId))] }));
+      setData((old) => (quiet ? { ...old, counts: page.counts, toCall: page.toCall, stillCallable: page.stillCallable } : offset === 0 ? page : { ...page, rows: [...old.rows, ...page.rows.filter((r) => !old.rows.some((o) => o.leadId === r.leadId))] }));
       setProblem(null);
     } catch (error) {
       if (id === request.current) setProblem(error instanceof Error && error.message ? error.message : "The list could not be loaded.");
@@ -371,6 +371,11 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
         <p className="mr-auto text-sm text-muted-foreground max-sm:w-full" aria-live="polite">
           <span className="font-medium text-foreground tabular-nums">{data.toCall.toLocaleString("en-IN")}</span> {data.toCall === 1 ? "person" : "people"} left to call
         </p>
+        {data.stillCallable > 0 ? (
+          <Link href="/leads/not-interested" className={plain} title="People your team marked Not interested whom the AI agent could still call">
+            Mark as DNC in the sheet ({data.stillCallable.toLocaleString("en-IN")})
+          </Link>
+        ) : null}
         <span className="relative min-w-28 flex-1 sm:max-w-64">
           <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search leads" aria-label="Search leads by name, phone, email or lead ID" className={`${field} w-full pl-8`} />

@@ -23,11 +23,11 @@ function Row({ title, status, children }: { title: string; status: string; child
   );
 }
 
-export function Connections({ status }: { status: { elevenLabs: { set: boolean; hint: string }; sheet: { sheetId: string; serviceAccount: string; keySet: boolean; ready: boolean } } }) {
+export function Connections({ status }: { status: { elevenLabs: { set: boolean; hint: string }; appsScript: { linkSet: boolean; secretSet: boolean } } }) {
   const router = useRouter();
   const [key, setKey] = useState("");
-  const [sheetId, setSheetId] = useState("");
-  const [json, setJson] = useState("");
+  const [link, setLink] = useState("");
+  const [secret, setSecret] = useState("");
   const [results, setResults] = useState<Record<string, Result>>({});
   const [pending, startTransition] = useTransition();
   const run = (name: string, action: () => Promise<{ ok: boolean; message: string }>, after?: () => void) =>
@@ -50,24 +50,29 @@ export function Connections({ status }: { status: { elevenLabs: { set: boolean; 
         <Note result={results.el ?? null} />
       </Row>
 
-      <Row title="Google Sheet" status={status.sheet.sheetId ? `Sheet ID saved: ${status.sheet.sheetId}` : "No sheet ID saved yet."}>
-        <div className="flex flex-wrap gap-2">
-          <input value={sheetId} onChange={(e) => setSheetId(e.target.value)} placeholder="Paste the sheet's address or its ID" aria-label="Google Sheet address or ID" className={field} />
-          <button type="button" disabled={pending || !sheetId.trim()} onClick={() => run("sheet", () => saveConnectionAction("sheet", sheetId), () => setSheetId(""))} className={plain}>Save</button>
-          <button type="button" disabled={pending || !status.sheet.sheetId} onClick={() => run("sheet", () => testConnectionAction("sheet"))} className={plain}>Test</button>
-        </div>
-        <Note result={results.sheet ?? null} />
-      </Row>
-
       <Row
-        title="Google service account"
-        status={status.sheet.serviceAccount && status.sheet.keySet ? `Saved: ${status.sheet.serviceAccount}. Share the sheet with this address as an Editor.` : "Not set up yet. The README explains how to create one."}
+        title="Google Sheet, through your Apps Script"
+        status={
+          status.appsScript.linkSet && status.appsScript.secretSet
+            ? "A link and a secret are saved. They are never shown again."
+            : status.appsScript.linkSet
+              ? "A link is saved. The secret is still missing."
+              : status.appsScript.secretSet
+                ? "A secret is saved. The link is still missing."
+                : "Nothing saved yet. The setup guide explains how to create the Apps Script."
+        }
       >
-        <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={3} placeholder="Paste everything from the JSON key file Google gave you" aria-label="Service account JSON key file" className="w-full rounded-lg border bg-card px-2 py-1.5 font-mono text-xs" />
-        <div>
-          <button type="button" disabled={pending || !json.trim()} onClick={() => run("sa", () => saveConnectionAction("service-account", json), () => setJson(""))} className={plain}>Save</button>
+        <div className="flex flex-wrap gap-2">
+          <input type="url" autoComplete="off" value={link} onChange={(e) => setLink(e.target.value)} placeholder={status.appsScript.linkSet ? "Paste a new link to replace it" : "Paste the web app link, ending in /exec"} aria-label="Apps Script link" className={field} />
+          <button type="button" disabled={pending || !link.trim()} onClick={() => run("link", () => saveConnectionAction("apps-script-link", link), () => setLink(""))} className={plain}>Save</button>
         </div>
-        <Note result={results.sa ?? null} />
+        <Note result={results.link ?? null} />
+        <div className="flex flex-wrap gap-2">
+          <input type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={status.appsScript.secretSet ? "Paste a new secret to replace it" : "Paste the secret"} aria-label="Secret" className={field} />
+          <button type="button" disabled={pending || !secret.trim()} onClick={() => run("secret", () => saveConnectionAction("apps-script-secret", secret), () => setSecret(""))} className={plain}>Save</button>
+          <button type="button" disabled={pending || !status.appsScript.linkSet || !status.appsScript.secretSet} onClick={() => run("secret", () => testConnectionAction("apps-script"))} className={plain}>Test</button>
+        </div>
+        <Note result={results.secret ?? null} />
       </Row>
     </div>
   );

@@ -69,7 +69,22 @@ export function listSheet(q: SheetQuery): SheetPage {
   const counts = Object.fromEntries(TABS.map((t) => [t.key, countOf(TAB_WHERE[t.key])])) as Record<TabKey, number>;
   // "People left to call" ignores the search and filters, so the number in the heading is stable.
   const toCall = db.select({ n: count() }).from(leads).leftJoin(teamLeads, eq(teamLeads.leadId, leads.leadId)).where(and(leadWhere({ page: 1 }), TAB_WHERE["to-call"])).get()?.n ?? 0;
-  return { rows, total: counts[q.tab], counts, toCall };
+  return { rows, total: counts[q.tab], counts, toCall, stillCallable: notInterestedStillCallable().length };
+}
+
+/**
+ * People the team marked "Not interested" whom the AI agent could still call,
+ * because the sheet does not show them as DNC. Someone leaves this list by
+ * itself once the sheet says DNC and the dashboard has synced.
+ */
+export function notInterestedStillCallable() {
+  return db
+    .select({ leadId: leads.leadId, name: leads.name, phone: leads.phone, status: leads.status, sheetRow: leads.sheetRow })
+    .from(leads)
+    .innerJoin(teamLeads, eq(teamLeads.leadId, leads.leadId))
+    .where(and(sql`${teamLeads.myCall} = 'Not interested'`, notDnc, sql`${leads.removedFromSheetAt} is null`))
+    .orderBy(sql`${leads.sheetRow} is null`, sql`${leads.sheetRow} asc`, sql`${leads.id} asc`)
+    .all();
 }
 
 export function getSheetRow(leadId: string): SheetRow | null {

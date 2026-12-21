@@ -6,6 +6,8 @@
  * spreadsheets.values.batchGet.
  */
 import { SignJWT, importPKCS8 } from "jose";
+import { appsScriptConfig, fetchSheetViaScript, fetchTabAsShownViaScript } from "./apps-script";
+import { SheetConnectionError } from "./errors";
 import type { Rows } from "./parse";
 
 export const READ_ONLY_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
@@ -13,7 +15,7 @@ export const READ_ONLY_SCOPE = "https://www.googleapis.com/auth/spreadsheets.rea
 const tokenUrl = () => process.env.GOOGLE_TOKEN_URL?.trim() || "https://oauth2.googleapis.com/token";
 export const sheetsApi = () => `${(process.env.GOOGLE_SHEETS_API_BASE?.trim() || "https://sheets.googleapis.com").replace(/\/+$/, "")}/v4/spreadsheets`;
 
-export class SheetConnectionError extends Error {}
+export { SheetConnectionError };
 
 export function sheetConfig() {
   const sheetId = process.env.GOOGLE_SHEET_ID?.trim();
@@ -23,6 +25,9 @@ export function sheetConfig() {
   if (!sheetId || !email || !privateKey) return null;
   return { sheetId, email, privateKey };
 }
+
+/** True when the sheet can be read, through the Apps Script web app or a service account. */
+export const sheetConnected = () => appsScriptConfig() !== null || sheetConfig() !== null;
 
 const cachedTokens = new Map<string, { value: string; expiresAt: number }>();
 
@@ -95,6 +100,7 @@ export type SheetSnapshot = {
 
 /** Reads one tab as people see it in the sheet (dates as text), for backups. */
 export async function fetchTabAsShown(tab: string): Promise<Rows> {
+  if (appsScriptConfig()) return fetchTabAsShownViaScript(tab);
   const config = sheetConfig();
   if (!config) throw new SheetConnectionError("The Google Sheet is not connected yet.");
   const token = await accessToken(config.email, config.privateKey);
@@ -105,6 +111,7 @@ export async function fetchTabAsShown(tab: string): Promise<Rows> {
 
 /** Reads the requested tabs in one go. Tabs that do not exist are left out. */
 export async function fetchSheet(wantedTabs: string[]): Promise<SheetSnapshot> {
+  if (appsScriptConfig()) return fetchSheetViaScript(wantedTabs);
   const config = sheetConfig();
   if (!config) throw new SheetConnectionError("The Google Sheet is not connected yet.");
   const token = await accessToken(config.email, config.privateKey);

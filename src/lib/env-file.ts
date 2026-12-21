@@ -8,7 +8,7 @@ import path from "node:path";
  */
 // ENV_FILE is set when the dashboard runs in Docker, where the settings file sits in the data folder.
 const envPath = () => path.resolve(/* turbopackIgnore: true */ process.env.ENV_FILE?.trim() || path.join(process.cwd(), ".env"));
-const ALLOWED = new Set(["ELEVENLABS_API_KEY", "GOOGLE_SHEET_ID", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY"]);
+const ALLOWED = new Set(["ELEVENLABS_API_KEY", "GOOGLE_SHEET_ID", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", "APPS_SCRIPT_URL", "APPS_SCRIPT_SECRET"]);
 
 export function saveEnvValues(updates: Record<string, string>) {
   for (const key of Object.keys(updates)) if (!ALLOWED.has(key)) throw new Error(`${key} cannot be changed from the dashboard.`);

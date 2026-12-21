@@ -44,7 +44,8 @@ export type SheetRow = {
   removed: boolean;
 };
 
-export type SheetPage = { rows: SheetRow[]; total: number; counts: Record<TabKey, number>; toCall: number };
+/** `stillCallable`: people the team marked Not interested whom the sheet does not yet show as DNC. */
+export type SheetPage = { rows: SheetRow[]; total: number; counts: Record<TabKey, number>; toCall: number; stillCallable: number };
 
 /** "2026-12-21T17:30" in India time, for a date and time field. */
 export function toFieldTime(ms: number | null) {

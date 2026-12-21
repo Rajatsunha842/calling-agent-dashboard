@@ -4,7 +4,8 @@ import path from "node:path";
 import { asc, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { databasePath } from "@/db/client";
-import { SheetConnectionError, fetchSheet, fetchTabAsShown, sheetConfig } from "@/sync/sheet/client";
+import { appsScriptConfig, lastKnownWrites, scriptAppendLeads, scriptSetSetting } from "@/sync/sheet/apps-script";
+import { SheetConnectionError, fetchSheet, fetchTabAsShown, sheetConnected } from "@/sync/sheet/client";
 import type { Cell, Rows } from "@/sync/sheet/parse";
 import { createSheetWriter } from "@/sync/sheet/write";
 import { CALL_SETTINGS, CALL_SETTING_BY_KEY, applyCallSettings, canonical, checkInput, locateSetting, type SettingChange } from "./call-settings";
@@ -17,9 +18,16 @@ const { sheetSettings, leads, appConfig } = schema;
 export const isSampleData = () => db.select().from(appConfig).where(eq(appConfig.key, "data_mode")).get()?.value === "sample";
 
 /** Why the sheet cannot be changed right now, or null when it can. With sample data nothing is sent, so that is fine. */
-export function sheetWriteBlocker() {
+export function sheetWriteBlocker(kind: "settings" | "leads" = "settings") {
   if (isSampleData()) return null;
-  return sheetConfig() ? null : "The Google Sheet is not connected, so nothing can be saved to it. Connect it below first.";
+  if (!sheetConnected()) return "The Google Sheet is not connected, so nothing can be saved to it. Connect it below first.";
+  // Through the Apps Script the connection starts read-only; the owner switches writing on inside the script.
+  if (appsScriptConfig() && lastKnownWrites()?.[kind] === false) {
+    return kind === "settings"
+      ? "The sheet connection is read-only for now, so call settings can be viewed here but not changed."
+      : "The sheet connection is read-only for now, so a file can be checked here but leads cannot be added.";
+  }
+  return null;
 }
 
 // ------------------------------------------------------------ call settings
@@ -58,8 +66,17 @@ export async function saveCallSettings(changes: SettingChange[]): Promise<SaveSe
     // Read the tab as it is this second, then write only the changed cells.
     const live = (await fetchSheet(["Settings"])).tabs.Settings;
     if (!live) return { ok: false, message: 'The sheet has no "Settings" tab. Nothing was changed.' };
-    const writer = createSheetWriter();
-    const result = await applyCallSettings(live, changes, (cell, value) => writer.updateCell("Settings", cell, value));
+    const viaScript = appsScriptConfig() !== null;
+    const writer = viaScript ? null : createSheetWriter();
+    // Through the Apps Script a change names the setting, its row and the value it should still hold.
+    const byCell = new Map(changes.map((c) => [locateSetting(live, c.key)?.cell, { key: c.key, current: locateSetting(live, c.key)?.current }]));
+    const result = await applyCallSettings(live, changes, async (cell, value) => {
+      if (writer) return writer.updateCell("Settings", cell, value);
+      const target = byCell.get(cell);
+      if (!target) throw new SheetConnectionError("That setting could not be found in the sheet. Nothing was changed.");
+      const outcome = await scriptSetSetting({ key: target.key, row: Number(cell.replace(/^[A-Z]+/, "")), expected: target.current, value: value as string | number | boolean });
+      if (outcome === "changed") throw new SheetConnectionError("Someone changed this setting in the sheet a moment ago. Nothing was saved for it. Sync, check the value, and save again.");
+    });
     const saved = result.status === "changed_in_sheet" ? [] : result.saved;
     for (const key of saved) store(key, changes.find((c) => c.key === key)!.value);
     if (result.status === "saved") return { ok: true, message: saved.length ? `Saved to the sheet: ${label(saved)}.` : "Nothing needed changing." };
@@ -86,7 +103,7 @@ const LEAD_COLUMNS = ["lead_id", "name", "phone", "webinar_minutes", "consent", 
 /** Saves a copy of the Leads tab as it is right now. Returns the file name and its contents. */
 export async function createLeadsBackup(reason: "manual" | "before-import") {
   let rows: Rows;
-  if (isSampleData() || !sheetConfig()) {
+  if (isSampleData() || !sheetConnected()) {
     // No sheet to read: back up the dashboard's own copy of the leads.
     const stored = db.select().from(leads).where(isNull(leads.removedFromSheetAt)).orderBy(asc(leads.sheetRow)).all();
     const when = (d: Date | null) => (d ? d.toISOString() : "");
@@ -139,7 +156,7 @@ async function currentLeads(): Promise<LeadsTab> {
     const stored = db.select({ leadId: leads.leadId, phone: leads.phone }).from(leads).where(isNull(leads.removedFromSheetAt)).all();
     return { header: LEAD_COLUMNS, headerRow: 3, data: stored.map((l) => [l.leadId, "", l.phone]) };
   }
-  if (!sheetConfig()) throw new SheetConnectionError("The Google Sheet is not connected, so leads cannot be checked against it or added to it.");
+  if (!sheetConnected()) throw new SheetConnectionError("The Google Sheet is not connected, so leads cannot be checked against it or added to it.");
   const rows = (await fetchSheet(["Leads"])).tabs.Leads;
   if (!rows) throw new SheetConnectionError('The sheet has no "Leads" tab.');
   const headerIndex = rows.slice(0, 15).findIndex((row) => {
@@ -234,7 +251,10 @@ export async function confirmImport(csvText: string, wanted: Partial<Mapping>, e
     if (s.new === 0) return { status: "problem", message: "There are no new leads to add in this file." };
     const backup = await createLeadsBackup("before-import");
     const rows = buildSheetRows(planned, tab.header, tab.data.slice(-200));
-    if (!sample) await createSheetWriter().appendRows("Leads", `A${tab.headerRow}`, rows);
+    if (!sample) {
+      if (appsScriptConfig()) await scriptAppendLeads(tab.header, rows as (string | number | boolean | null)[][]);
+      else await createSheetWriter().appendRows("Leads", `A${tab.headerRow}`, rows);
+    }
 
     // Show them in the dashboard straight away. The next sync fills in the rest.
     const now = new Date();

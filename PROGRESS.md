@@ -304,3 +304,19 @@ The owner has since entered an ElevenLabs key and a sheet ID on the live site; r
 account is still not set up, so Leads is empty on the live site and the call sheet has not been used on real leads.
 To go back: in the `dashboard` project's values set IMAGE to the image tagged with the full commit id of
 `backup-before-call-sheet`, then redeploy. The extra `team_leads` table does not disturb the older version.
+
+## Sheet connection through an Apps Script web app (built on branch `sheet-bridge`, NOT live)
+
+The owner's Google policy blocks service account keys, so the sheet is reached through a new standalone Apps Script
+(`apps-script/Code.gs`, guide in `apps-script/SETUP.md`). The owner's existing calling script must never be touched.
+- Dashboard side: `src/sync/sheet/apps-script.ts` (POST with the secret in the body, follows the redirect, reads retried
+  three times, writes sent once). `fetchSheet` and `fetchTabAsShown` use it whenever `APPS_SCRIPT_URL` and
+  `APPS_SCRIPT_SECRET` are set. Settings > Connections has "Apps Script link" and "Secret" in place of the sheet ID and
+  service account fields (the service account code path still exists but has no screen).
+- The script is read-only unless Script Properties `ALLOW_SETTINGS_WRITE` / `ALLOW_LEAD_WRITE` are `yes`. Owner's rule:
+  keep both off until they approve. The dashboard shows "read-only for now" on call settings and lead upload.
+- From the Settings tab only the six call settings are sent (owner's addition), so "other settings" is empty.
+- "Not interested" (owner chose option 2): `/leads/not-interested` lists people the team marked Not interested whom
+  the sheet does not show as DNC, with lead ID, name, phone, a count and a CSV export. The dashboard writes nothing.
+- Tests: `tests/apps-script.test.ts` runs the real script in a stand-in (`tests/helpers/fake-apps-script.ts`).
+- NOT verified: the real Google web app (redirect, "Anyone" access, time limits) and the owner's real sheet.

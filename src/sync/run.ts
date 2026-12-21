@@ -7,7 +7,7 @@ import type { Db } from "../db/client";
 import * as s from "../db/schema";
 import { elevenLabsConfig } from "./elevenlabs/client";
 import { syncElevenLabs } from "./elevenlabs/sync";
-import { sheetConfig } from "./sheet/client";
+import { sheetConnected } from "./sheet/client";
 import { syncSheet } from "./sheet/sync";
 
 export type SourceName = "sheet" | "elevenlabs";
@@ -25,7 +25,7 @@ type Source = {
 };
 
 export const SOURCES: Source[] = [
-  { name: "sheet", label: "Google Sheet", isConnected: () => sheetConfig() !== null, run: syncSheet },
+  { name: "sheet", label: "Google Sheet", isConnected: sheetConnected, run: syncSheet },
   { name: "elevenlabs", label: "ElevenLabs", isConnected: () => elevenLabsConfig() !== null, run: (db) => syncElevenLabs(db) },
 ];
 

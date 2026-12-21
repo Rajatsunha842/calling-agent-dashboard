@@ -32,7 +32,8 @@ export default function SettingsPage() {
   const sync = getSyncStatus();
   const settings = getSheetSettings();
   const backups = listBackups();
-  const blocker = sheetWriteBlocker();
+  const blocker = sheetWriteBlocker("settings");
+  const uploadBlocker = sheetWriteBlocker("leads");
   const planPrice = getPlanPrice();
   const plan = db.select().from(schema.subscription).get();
   const perThousand = planPrice && plan?.creditsLimit ? (planPrice / plan.creditsLimit) * 1000 : null;
@@ -96,7 +97,7 @@ export default function SettingsPage() {
       </Section>
 
       <Section id="upload" title="Lead upload" description="Add new leads from a CSV file. They are added to the end of the Leads tab with status HOLD, so nothing is dialed until you release them. Existing rows are never changed or removed.">
-        <LeadUpload blocker={blocker} sampleData={sample} />
+        <LeadUpload blocker={uploadBlocker} sampleData={sample} />
       </Section>
 
       <Section id="connections" title="Connections" description="Keys are saved in the .env file on the server and are never sent back to the browser.">
