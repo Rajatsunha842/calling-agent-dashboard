@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLoggedIn } from "@/lib/auth";
-import { saveTeamField } from "@/lib/call-sheet";
+import { getSheetRow, saveTeamField } from "@/lib/call-sheet";
 import type { EditableField } from "@/lib/call-sheet-shared";
 
 /** Saves one cell the team edited. Writes only to the dashboard's own database. */
@@ -17,4 +17,11 @@ export async function PATCH(request: NextRequest) {
   }
   const result = saveTeamField(body.leadId, body.field as EditableField, body.value);
   return NextResponse.json(result, { status: result.ok ? 200 : 422 });
+}
+
+/** One lead's row, for the call panel when that lead is not in the loaded part of the list. */
+export async function GET(request: NextRequest) {
+  if (!(await isLoggedIn())) return NextResponse.json({ error: "Not logged in" }, { status: 401 });
+  const leadId = request.nextUrl.searchParams.get("leadId");
+  return NextResponse.json({ row: leadId ? getSheetRow(leadId) : null }, { headers: { "Cache-Control": "no-store" } });
 }

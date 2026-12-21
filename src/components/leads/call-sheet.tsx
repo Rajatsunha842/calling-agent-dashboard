@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Download, Phone, Rows3, Search, SlidersHorizontal, Undo2 } from "lucide-react";
 import { StatusDot } from "@/components/data/badges";
@@ -10,6 +9,7 @@ import {
   type ColumnKey, type EditableField, type SheetPage, type SheetRow, type SheetState, type TabKey,
 } from "@/lib/call-sheet-shared";
 import { cn } from "@/lib/utils";
+import { CallPanel, LiveCallBar, phoneForms } from "./call-panel";
 
 const PAGE = 100;
 const plain = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium hover:border-input disabled:opacity-45 disabled:hover:border-border";
@@ -46,8 +46,7 @@ function copyText(row: SheetRow, key: ColumnKey) {
   return String(row[key] ?? "");
 }
 
-export function CallSheet({ initial, initialState, options, openId }: { initial: SheetPage; initialState: SheetState; options: Options; openId: string | null }) {
-  const router = useRouter();
+export function CallSheet({ initial, initialState, options, openId: firstOpenId, openRow }: { initial: SheetPage; initialState: SheetState; options: Options; openId: string | null; openRow: SheetRow | null }) {
   const [state, setState] = useState(initialState);
   const [typed, setTyped] = useState(initialState.q);
   const [data, setData] = useState(initial);
@@ -60,6 +59,10 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
   const [undo, setUndo] = useState<UndoStep[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [compact, setCompact] = useState(false);
+  const [openId, setOpenId] = useState(firstOpenId);
+  const [panelRow, setPanelRow] = useState<SheetRow | null>(openRow);
+  const [panelLoading, setPanelLoading] = useState(false);
+  const [live, setLive] = useState<{ leadId: string; name: string; startedAt: number } | null>(null);
   const [showFilters, setShowFilters] = useState(Boolean(initialState.status || initialState.leadStatus || initialState.payment || initialState.followups || initialState.removed));
   const grid = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -118,9 +121,7 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
       firstLoad.current = false;
       return;
     }
-    const url = new URL(window.location.href);
-    const lead = url.searchParams.get("lead");
-    window.history.replaceState(null, "", `/leads${search({ ...stateQuery(state), ...(lead ? { lead } : {}) })}`);
+    window.history.replaceState(null, "", `/leads${search({ ...stateQuery(state), ...(openId ? { lead: openId } : {}) })}`);
     setCursor({ r: 0, c: 0 });
     setEditing(null);
     grid.current?.scrollTo({ top: 0 });
@@ -159,6 +160,7 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
       if (!response.ok || !body?.ok || !body.row) throw new Error(body?.message ?? "The server did not accept the change.");
       const saved = body.row;
       setData((old) => ({ ...old, rows: old.rows.map((r) => (r.leadId === leadId ? saved : r)) }));
+      setPanelRow((old) => (old?.leadId === leadId ? saved : old));
       setFailed((old) => {
         if (!(id in old)) return old;
         const next = { ...old };
@@ -182,6 +184,7 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
     }
     if (remember) setUndo((old) => [...old.slice(-49), { leadId: row.leadId, field: fieldKey, value: before, name: row.name || "this lead" }]);
     setData((old) => ({ ...old, rows: old.rows.map((r) => (r.leadId === row.leadId ? withEdit(r, fieldKey, value) : r)) }));
+    setPanelRow((old) => (old?.leadId === row.leadId ? withEdit(old, fieldKey, value) : old));
     void save(row.leadId, fieldKey, value);
   };
 
@@ -189,7 +192,7 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
     const step = undo.at(-1);
     if (!step) return;
     setUndo((old) => old.slice(0, -1));
-    const row = rows.find((r) => r.leadId === step.leadId);
+    const row = rows.find((r) => r.leadId === step.leadId) ?? (panelRow?.leadId === step.leadId ? panelRow : undefined);
     if (row) commit(row, step.field, step.value, false);
     else void save(step.leadId, step.field, step.value);
     say(`Undone: ${step.name}`);
@@ -221,6 +224,10 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !inField) {
       event.preventDefault();
       undoLast();
+      return;
+    }
+    if (event.key === "Escape" && openId && !inField) {
+      closePanel(panelRow?.notes ?? "");
       return;
     }
     if (inField || target.dataset.r === undefined) return;
@@ -256,19 +263,68 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
     }
   };
 
-  const callNext = async () => {
+  const openLead = useCallback(async (leadId: string | null) => {
+    setOpenId(leadId);
+    window.history.replaceState(null, "", `/leads${search({ ...stateQuery(state), ...(leadId ? { lead: leadId } : {}) })}`);
+    if (!leadId) {
+      setPanelRow(null);
+      return;
+    }
+    const loaded = rows.find((r) => r.leadId === leadId);
+    setPanelRow(loaded ?? null);
+    if (loaded) return;
+    setPanelLoading(true);
     try {
-      const body = (await (await fetch(`/api/leads/next${openId ? search({ skip: openId }) : ""}`)).json()) as { leadId?: string | null };
+      const body = (await (await fetch(`/api/leads/team${search({ leadId })}`)).json()) as { row?: SheetRow | null };
+      setPanelRow((old) => old ?? body.row ?? null);
+    } catch {
+      say("This lead could not be loaded. Check your connection.");
+    } finally {
+      setPanelLoading(false);
+    }
+  }, [rows, state, say]);
+
+  const callNext = async (skip?: string) => {
+    try {
+      const body = (await (await fetch(`/api/leads/next${skip ? search({ skip }) : ""}`)).json()) as { leadId?: string | null };
       if (!body.leadId) {
         say("Everyone has been called");
-        return;
+        return false;
       }
       const at = rows.findIndex((r) => r.leadId === body.leadId);
       if (at >= 0) go(at, 0);
-      router.push(`/leads${search({ ...stateQuery(state), lead: body.leadId })}`, { scroll: false });
+      await openLead(body.leadId);
+      return true;
     } catch {
       say("The next lead could not be found. Check your connection.");
+      return false;
     }
+  };
+
+  const closePanel = (notes: string) => {
+    if (panelRow && notes !== panelRow.notes) commit(panelRow, "notes", notes);
+    const at = rows.findIndex((r) => r.leadId === openId);
+    void openLead(null);
+    if (at >= 0) go(at, 0);
+  };
+
+  const saveAndNext = (notes: string): "result" | "time" | null => {
+    if (!panelRow) return null;
+    if (panelRow.myCall === "Not called") return "result";
+    if (panelRow.myCall === "Call back" && panelRow.callAgain == null) return "time";
+    if (notes !== panelRow.notes) commit(panelRow, "notes", notes);
+    if (live?.leadId === panelRow.leadId) setLive(null);
+    const done = panelRow;
+    say(`Saved ${done.name || "this lead"}`);
+    void callNext(done.leadId).then((found) => {
+      if (!found) void openLead(null);
+    });
+    return null;
+  };
+
+  const copyNumber = () => {
+    const dial = phoneForms(panelRow?.phone ?? null).dial;
+    if (dial) void navigator.clipboard?.writeText(dial).then(() => say("Number copied"), () => say("Copying is blocked by the browser"));
   };
 
   const setSort = (column: ColumnKey) =>
@@ -279,7 +335,6 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
   };
   const filtered = Boolean(state.q || filterCount);
   const failures = Object.values(failed);
-  const leadHref = (leadId: string) => `/leads${search({ ...stateQuery(state), lead: leadId })}`;
   const select = (label: string, value: string, list: string[], change: (v: string) => void) => (
     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
       {label}
@@ -319,7 +374,7 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
         <a href={`/api/leads/export${search(stateQuery(state, false))}`} className={plain}>
           <Download className="size-4" /> Export to CSV
         </a>
-        <button type="button" onClick={callNext} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+        <button type="button" onClick={() => void callNext(openId ?? undefined)} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
           <Phone className="size-4" /> Call next lead
         </button>
       </div>
@@ -356,7 +411,8 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
         </div>
       ) : null}
 
-      <div ref={grid} onKeyDown={onGridKey} className="min-h-0 flex-1 overflow-auto border-t bg-card" style={{ scrollPaddingTop: 38, scrollPaddingLeft: 266 }}>
+      <div className="flex min-h-0 flex-1 border-t">
+      <div ref={grid} onKeyDown={onGridKey} className="min-h-0 min-w-0 flex-1 overflow-auto bg-card" style={{ scrollPaddingTop: 38, scrollPaddingLeft: 266 }}>
         {!loading && rows.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
             <p className="font-medium">{filtered ? "No lead matches your search or filters." : state.tab === "all" ? "No leads yet. They appear here after the first sync with the Google Sheet." : "Nobody is in this list right now."}</p>
@@ -426,9 +482,9 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
                                 <span className="min-w-0 flex-1 truncate">{row.name || "No name"}</span>
                                 {row.queue === "DNC" ? <span className="shrink-0 text-xs font-normal text-muted-foreground">Do not call</span> : null}
                                 {row.removed ? <span className="shrink-0 text-xs font-normal text-muted-foreground">removed</span> : null}
-                                <Link href={leadHref(row.leadId)} scroll={false} tabIndex={-1} aria-label={`Open ${row.name || "this lead"}`} title="Open this lead" className="grid size-8 shrink-0 place-items-center rounded-lg text-link hover:bg-accent">
+<button type="button" onClick={(e) => { e.stopPropagation(); go(r, 0); void openLead(row.leadId); }} tabIndex={-1} aria-label={`Call ${row.name || "this lead"}`} title="Open the call panel" className="grid size-8 shrink-0 place-items-center rounded-lg text-link hover:bg-accent">
                                   <Phone className="size-4" />
-                                </Link>
+                                </button>
                               </div>
                             ) : column.key === "myCall" ? (
                               <span className={row.myCall === "Not called" ? "font-medium" : undefined}>{row.myCall}</span>
@@ -456,6 +512,22 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
         ) : null}
       </div>
 
+      {openId ? (
+        <CallPanel
+          key={`${openId}:${panelRow ? "ready" : "wait"}`}
+          row={panelRow}
+          loading={panelLoading}
+          onCall={live?.leadId === openId}
+          detailsHref={`/leads${search({ ...stateQuery(state), lead: openId, view: "details" })}`}
+          edit={(fieldKey, value) => panelRow && commit(panelRow, fieldKey, value)}
+          onStart={() => panelRow && setLive({ leadId: panelRow.leadId, name: panelRow.name || "This lead", startedAt: Date.now() })}
+          onCopy={copyNumber}
+          onNext={saveAndNext}
+          onClose={closePanel}
+        />
+      ) : null}
+      </div>
+
       <div className="flex items-stretch overflow-x-auto border-t bg-background px-2 sm:px-4">
         <div role="tablist" aria-label="Lead lists" className="flex">
           {TABS.map((tab) => (
@@ -475,6 +547,16 @@ export function CallSheet({ initial, initialState, options, openId }: { initial:
         <p className="ml-auto hidden self-center pl-5 text-xs whitespace-nowrap text-muted-foreground lg:block">Arrow keys move, Enter edits, Esc cancels, Ctrl+Z undoes</p>
       </div>
 
+      {live ? (
+        <LiveCallBar
+          name={live.name}
+          startedAt={live.startedAt}
+          onEnd={(seconds) => {
+            setLive(null);
+            say(`Call ended after ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}. Choose what happened.`);
+          }}
+        />
+      ) : null}
       {toast ? (
         <div role="status" className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
           <p className="rounded-xl bg-primary px-4 py-2 text-sm text-primary-foreground">{toast}</p>

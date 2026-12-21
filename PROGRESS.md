@@ -274,3 +274,11 @@ editing, auto-save with a "not saved" bar that keeps what was typed, undo, copy,
 scrolling. Search, filters and CSV export are kept (the export gained four team columns). "Call next lead" opens the
 old read-only lead panel for now; phase 3 replaces it with the call panel.
 Still to do: phase 3 call panel, phase 4 Calls and other pages plus phone layout, phase 5 tests and publish.
+
+Phase 3 (DONE, waiting for the owner's OK): `src/components/leads/call-panel.tsx`. "Call next lead" and the phone
+button in the Name column open a 352px call panel (full screen on a phone): AI summary, result buttons, call-back
+date and time (required for Call back), HOT/WARM/COLD, notes, "Save and open next lead", and a link to the old
+read-only details (`?lead=ID&view=details`). Calls are placed on the caller's own phone: "Start call" is a `tel:` link
+and there is a copy-number button. The glass bar only times the call; it has "Call ended" and no Mute, because the
+dashboard does not carry the call. The owner's ElevenLabs workspace has two lines (Twilio, and an Indian number over a
+Vobiz SIP trunk), both assigned to the AI agent only. Call length is not stored.
