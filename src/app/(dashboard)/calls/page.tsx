@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { LeadStatusBadge, OutcomeBadge } from "@/components/data/badges";
-import { Pager, buttonClass, fieldClass, labelClass } from "@/components/data/pager";
+import { Pager, fieldClass, labelClass } from "@/components/data/pager";
 import { callFilterOptions, callFilterQuery, listCalls, readCallFilters } from "@/lib/calls";
 import { formatDuration, formatNumber } from "@/lib/format";
 import { queryString } from "@/lib/people";
