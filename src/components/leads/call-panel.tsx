@@ -40,10 +40,20 @@ export function CallPanel({
   const [notes, setNotes] = useState(row?.notes ?? "");
   const [missing, setMissing] = useState<"result" | "time" | null>(null);
   const time = useRef<HTMLInputElement>(null);
-  const frame = "enter-side flex w-full flex-col gap-5 overflow-y-auto border-l bg-card p-5 max-[1119px]:fixed max-[1119px]:inset-y-0 max-[1119px]:right-0 max-[1119px]:z-40 sm:w-[352px] sm:shrink-0";
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    panel.current?.focus({ preventScroll: true });
+  }, []);
+  const keys = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      onClose(notes);
+    }
+  };
+  const frame = "enter-side flex w-full flex-col outline-none gap-5 overflow-y-auto border-l bg-card p-5 max-[1119px]:fixed max-[1119px]:inset-y-0 max-[1119px]:right-0 max-[1119px]:z-40 sm:w-[352px] sm:shrink-0";
   if (!row) {
     return (
-      <aside aria-label="Call panel" className={frame}>
+      <aside ref={panel} tabIndex={-1} onKeyDown={keys} aria-label="Call panel" className={frame}>
         {loading ? (
           <div role="status" aria-label="Loading this lead" className="flex flex-col gap-4">
             <div className="shimmer h-5 w-2/3 rounded-md" />
@@ -69,7 +79,7 @@ export function CallPanel({
   };
 
   return (
-    <aside aria-label="Call panel" className={frame}>
+    <aside ref={panel} tabIndex={-1} onKeyDown={keys} aria-label="Call panel" className={frame}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg leading-tight font-semibold">{row.name || "No name"}</h2>

@@ -14,9 +14,9 @@ export function Pager({ path, query, page, pages, total, noun }: { path: string;
       </span>
       {pages > 1 ? (
         <span className="flex items-center gap-2">
-          {page > 1 ? <Link className={link} href={`${path}${queryString({ ...query, page: page - 1 })}`}>Previous</Link> : <span className={off}>Previous</span>}
+          {page > 1 ? <Link className={link} href={`${path}${queryString({ ...query, page: page - 1 })}`}>Previous</Link> : <span className={off} aria-disabled="true">Previous</span>}
           <span className="tabular-nums">Page {page} of {pages}</span>
-          {page < pages ? <Link className={link} href={`${path}${queryString({ ...query, page: page + 1 })}`}>Next</Link> : <span className={off}>Next</span>}
+          {page < pages ? <Link className={link} href={`${path}${queryString({ ...query, page: page + 1 })}`}>Next</Link> : <span className={off} aria-disabled="true">Next</span>}
         </span>
       ) : null}
     </div>

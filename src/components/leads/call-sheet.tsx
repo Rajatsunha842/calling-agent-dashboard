@@ -306,8 +306,12 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
         say("Everyone has been called");
         return false;
       }
+      // Mark the row, but leave the keyboard focus for the panel that opens.
       const at = rows.findIndex((r) => r.leadId === body.leadId);
-      if (at >= 0) go(at, 0);
+      if (at >= 0) {
+        setCursor({ r: at, c: 0 });
+        grid.current?.querySelector(`[data-r="${at}"][data-c="0"]`)?.scrollIntoView({ block: "nearest" });
+      }
       await openLead(body.leadId);
       return true;
     } catch {
@@ -349,6 +353,7 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
     setState((s) => ({ ...s, q: "", status: "", leadStatus: "", payment: "", followups: false, removed: false }));
   };
   const filtered = Boolean(state.q || filterCount);
+  const noLeads = state.tab === "all" || data.counts.all === 0;
   const failures = Object.values(failed);
   const select = (label: string, value: string, list: string[], change: (v: string) => void) => (
     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -430,10 +435,10 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
       <div ref={grid} onKeyDown={onGridKey} className="min-h-0 min-w-0 flex-1 overflow-auto bg-card" style={{ scrollPaddingTop: 38, scrollPaddingLeft: 266 }}>
         {!loading && rows.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
-            <p className="font-medium">{filtered ? "No lead matches your search or filters." : state.tab === "all" ? "No leads yet. They appear here after the first sync with the Google Sheet." : "Nobody is in this list right now."}</p>
+            <p className="font-medium">{filtered ? "No lead matches your search or filters." : noLeads ? "No leads yet. They appear here after the first sync with the Google Sheet." : "Nobody is in this list right now."}</p>
             {filtered ? (
               <button type="button" onClick={clearAll} className={plain}>Clear search and filters</button>
-            ) : state.tab !== "all" ? (
+            ) : !noLeads ? (
               <button type="button" onClick={() => setState((s) => ({ ...s, tab: "all" }))} className={plain}>Open All leads</button>
             ) : (
               <Link href="/settings" className={plain}>Open Settings</Link>
@@ -525,7 +530,7 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
                                 <span className="min-w-0 flex-1 truncate">{row.name || "No name"}</span>
                                 {row.queue === "DNC" ? <span className="shrink-0 text-xs font-normal text-muted-foreground">Do not call</span> : null}
                                 {row.removed ? <span className="shrink-0 text-xs font-normal text-muted-foreground">removed</span> : null}
-<button type="button" onClick={(e) => { e.stopPropagation(); go(r, 0); void openLead(row.leadId); }} tabIndex={-1} aria-label={`Call ${row.name || "this lead"}`} title="Open the call panel" className="grid size-8 shrink-0 place-items-center rounded-lg text-link hover:bg-accent">
+<button type="button" onClick={(e) => { e.stopPropagation(); setCursor({ r, c: 0 }); void openLead(row.leadId); }} tabIndex={-1} aria-label={`Call ${row.name || "this lead"}`} title="Open the call panel" className="grid size-8 shrink-0 place-items-center rounded-lg text-link hover:bg-accent">
                                   <Phone className="size-4" />
                                 </button>
                               </div>

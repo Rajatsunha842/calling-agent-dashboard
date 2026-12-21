@@ -290,3 +290,10 @@ Overview keeps its own). They only show in the production build, where pages are
 `EmptyState` (one sentence, one action); page errors use `PageProblem`. Entrances are 180ms and switched off for
 reduced motion. On phones (under 640px) each lead is a simple row with a 44px call button and the call panel fills
 the screen. Fields on the inner pages use the white background and 10px corners.
+
+Phase 5 tests (DONE; publishing waits for the owner's OK): on a production build, every inner page at 390, 768, 1366
+and 1920px in light and dark had no page errors and no sideways scrolling; all text is at least 4.5 to 1 (two findings
+fixed); login, wrong password, log out, sync button, filters, CSV export, editing, undo, saving after reload, keyboard
+use of the toolbar, grid and call panel all pass; a brand-new empty database shows the right empty screens. Overview
+is byte-identical to the baseline in light and dark. To publish: merge `call-sheet` into `main`, wait for the image
+build, then "update" the `dashboard` project. The start script runs migration `0002` by itself.
