@@ -15,6 +15,13 @@
       "when": 1797788119432,
       "tag": "0001_futuristic_shriek",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797859860739,
+      "tag": "0002_fixed_zodiak",
+      "breakpoints": true
     }
   ]
 }

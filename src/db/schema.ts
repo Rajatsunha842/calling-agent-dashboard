@@ -51,6 +51,22 @@ export const leads = sqliteTable(
   ],
 );
 
+/**
+ * What the sales team records about a lead: their own call result, rating,
+ * notes and when to call again. It lives only in the dashboard. The Google
+ * Sheet is never written with these, so the AI's dialing is not affected.
+ */
+export const teamLeads = sqliteTable("team_leads", {
+  leadId: text("lead_id").primaryKey(),
+  /** Empty means "Not called". Otherwise: No answer, Call back, Talked, Not interested. */
+  myCall: text("my_call"),
+  /** The team's own HOT, WARM or COLD. Empty means the AI agent's rating is shown. */
+  rating: text("rating"),
+  notes: text("notes"),
+  callAgainAt: ts("call_again_at"),
+  updatedAt: ts("updated_at").notNull(),
+});
+
 /** Rows of the sheet's `Call Answers` tab: one per answered call. */
 export const callAnswers = sqliteTable("call_answers", {
   id: integer("id").primaryKey({ autoIncrement: true }),

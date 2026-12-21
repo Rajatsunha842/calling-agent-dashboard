@@ -42,6 +42,8 @@ export const OPEN_FOLLOW_UP = sql`lower(coalesce(${followUps.status}, '')) not i
 const sameText = (column: AnyColumn, value: string) =>
   value === "(empty)" ? sql`coalesce(${column}, '') = ''` : sql`upper(coalesce(${column}, '')) = ${value.toUpperCase()}`;
 
+export const leadWhere = (f: LeadFilters) => where(f);
+
 function where(f: LeadFilters) {
   const parts: (SQL | undefined)[] = [];
   if (!f.removed) parts.push(isNull(leads.removedFromSheetAt));

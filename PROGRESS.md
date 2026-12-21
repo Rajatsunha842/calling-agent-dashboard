@@ -256,3 +256,21 @@ and the image tagged with that commit's full id.
 - Numbers are grouped into divided cards (Overview key numbers, Queue, earlier versions). No shadows on cards.
 - Notices and "changed" pills are neutral; only success and error text is colored.
 - No features, links, texts or data were changed. Automated tests, type check, lint and build pass.
+
+## Call sheet redesign (in progress, on branch `call-sheet`, NOT live)
+
+Owner's brief: turn Leads into an Excel-like call sheet for a sales team, then a call panel, then restyle Calls and the
+other pages. Overview is locked: compare it with `docs/screenshots/baseline/` after every phase (take the screenshots
+with the fixed date range 22 Nov to 20 Dec 2026 on sample data; they must be byte-identical). Publish only in phase 5.
+Backup before this work: git tag `backup-before-call-sheet`.
+
+Owner's decision: the team's entries are saved in the dashboard only (table `team_leads`), never in the Google Sheet.
+A team rating is kept beside the AI's rating, and a team result does not stop the AI from calling.
+
+Phase 2 (DONE, waiting for the owner's OK): `src/components/leads/call-sheet.tsx`, `src/lib/call-sheet.ts`,
+`src/lib/call-sheet-shared.ts`, routes `api/leads/sheet`, `api/leads/team`, `api/leads/next`, migration `0002`.
+Grid with row numbers, fixed header and Name column, sorting, 44px or 34px rows, bottom tabs with counts, keyboard
+editing, auto-save with a "not saved" bar that keeps what was typed, undo, copy, loading 100 rows at a time while
+scrolling. Search, filters and CSV export are kept (the export gained four team columns). "Call next lead" opens the
+old read-only lead panel for now; phase 3 replaces it with the call panel.
+Still to do: phase 3 call panel, phase 4 Calls and other pages plus phone layout, phase 5 tests and publish.

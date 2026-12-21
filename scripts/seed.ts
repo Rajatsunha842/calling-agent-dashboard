@@ -447,7 +447,7 @@ for (let i = 0; i < 14; i++) {
 
 // ---------- write it all in one go ----------
 db.transaction((tx) => {
-  for (const table of [s.calls, s.callAnswers, s.followUps, s.leads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.agentDrafts, s.agentVersions, s.voices, s.subscription, s.syncRuns]) {
+  for (const table of [s.calls, s.callAnswers, s.followUps, s.leads, s.teamLeads, s.sheetSettings, s.sheetCalls, s.payments, s.agents, s.agentDrafts, s.agentVersions, s.voices, s.subscription, s.syncRuns]) {
     tx.delete(table).run();
   }
   const chunk = <T>(rows: T[], size = 200) =>

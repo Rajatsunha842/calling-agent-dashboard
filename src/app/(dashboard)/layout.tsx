@@ -1,3 +1,4 @@
+import { MainFrame } from "@/components/layout/main-frame";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { PageTitle } from "@/components/layout/page-title";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
@@ -25,7 +26,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/">) {
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">{children}</main>
+      <MainFrame>{children}</MainFrame>
     </div>
   );
 }
