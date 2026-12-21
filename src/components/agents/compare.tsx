@@ -45,7 +45,7 @@ export function Compare({ before, after, keys, voiceNames, afterLabel = "Draft" 
             </div>
             <pre className="max-h-96 overflow-auto rounded-lg border bg-background p-2 text-[13px] leading-relaxed whitespace-pre-wrap">
               {lines.map((line, i) => (
-                <div key={i} className={line.kind === "added" ? "bg-primary/10" : line.kind === "removed" ? "bg-destructive/10 text-muted-foreground line-through decoration-destructive/50" : ""}>
+                <div key={i} className={line.kind === "added" ? "bg-success/10" : line.kind === "removed" ? "bg-destructive/10 text-muted-foreground line-through decoration-destructive/50" : ""}>
                   <span className="inline-block w-5 text-center text-muted-foreground select-none" aria-hidden>{line.kind === "added" ? "+" : line.kind === "removed" ? "−" : ""}</span>
                   <span className="sr-only">{line.kind === "added" ? "Added: " : line.kind === "removed" ? "Removed: " : ""}</span>
                   {line.text || " "}

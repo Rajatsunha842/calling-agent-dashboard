@@ -80,7 +80,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
           <input type="checkbox" name="completed" value="yes" defaultChecked={filters.completed === "yes"} className="size-4" />
           Completed only
         </label>
-        <button type="submit" className={buttonClass}>Apply</button>
+        <button type="submit" className="h-9 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
         {filtered ? <Link href="/calls" className="h-9 py-2 text-sm text-link hover:underline">Clear</Link> : null}
       </form>
 

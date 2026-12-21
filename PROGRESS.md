@@ -242,3 +242,17 @@ commands by copy and paste.
 - The team password was generated and given to the owner in chat; it is a project value in Docker Manager.
 - Still to do by the owner: enter the ElevenLabs key, sheet and Google service account on the Settings page, then the
   README's "Before the first real use" list. The server has no Hostinger firewall group (all ports open).
+
+## Restyle (DONE, live)
+
+Owner asked for a light, minimal look with a fixed palette. Backup of the earlier look: git tag `backup-before-restyle`
+and the image tagged with that commit's full id.
+
+- All colors come from the tokens in `src/app/globals.css` (light is the default, dark is a soft grey). `primary` is the
+  charcoal main button; links use the separate `link` color; `hot`, `warm`, `cold`, `success` are new tokens.
+- HOT, WARM and COLD are an 8px dot beside normal text (`StatusDot` in `src/components/data/badges.tsx`).
+- One filled button per page (Apply, Save as draft, Review changes, Log in); other buttons are plain. Publish and
+  "Add leads" use a plain button with a darker border.
+- Numbers are grouped into divided cards (Overview key numbers, Queue, earlier versions). No shadows on cards.
+- Notices and "changed" pills are neutral; only success and error text is colored.
+- No features, links, texts or data were changed. Automated tests, type check, lint and build pass.

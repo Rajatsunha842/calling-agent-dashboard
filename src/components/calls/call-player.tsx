@@ -55,7 +55,7 @@ export function CallPlayer({ callId, turns, hasAudio, sampleData, highlight, chi
     return (
       <>
         {text.slice(0, at)}
-        <mark className="rounded-xs bg-warning/30 text-inherit">{text.slice(at, at + needle.length)}</mark>
+        <mark className="rounded-xs bg-link/20 text-inherit">{text.slice(at, at + needle.length)}</mark>
         {text.slice(at + needle.length)}
       </>
     );
@@ -64,7 +64,7 @@ export function CallPlayer({ callId, turns, hasAudio, sampleData, highlight, chi
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4 lg:sticky lg:top-20">
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
           <h2 className="font-semibold">Recording</h2>
           {!hasAudio ? (
             <p className="text-sm text-muted-foreground">This call has no recording.</p>
@@ -101,7 +101,7 @@ export function CallPlayer({ callId, turns, hasAudio, sampleData, highlight, chi
         {children}
       </div>
 
-      <section className="rounded-xl border bg-card p-4">
+      <section className="rounded-xl border bg-card p-5">
         <h2 className="font-semibold">Conversation</h2>
         <p className="mb-4 text-sm text-muted-foreground">
           {turns.length === 0 ? "" : hasAudio && !problem ? "Agent on the left, prospect on the right. Click a time to hear that moment." : "Agent on the left, prospect on the right."}
@@ -130,7 +130,7 @@ export function CallPlayer({ callId, turns, hasAudio, sampleData, highlight, chi
                   <div
                     className={cn(
                       "rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap",
-                      agent ? "rounded-tl-sm bg-muted" : "rounded-tr-sm bg-primary text-primary-foreground",
+                      agent ? "rounded-tl-sm bg-muted" : "rounded-tr-sm border bg-card",
                       i === active && "ring-2 ring-ring ring-offset-2 ring-offset-card",
                     )}
                   >

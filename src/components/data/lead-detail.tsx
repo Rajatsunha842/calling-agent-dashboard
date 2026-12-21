@@ -30,7 +30,7 @@ export function LeadDetailView({ detail }: { detail: LeadDetail }) {
   return (
     <>
       {lead.removedFromSheetAt ? (
-        <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+        <p className="rounded-lg border bg-accent/60 px-3 py-2 text-sm">
           This lead is no longer in the sheet (noticed on {formatDate(lead.removedFromSheetAt)}). Its history is kept here.
         </p>
       ) : null}

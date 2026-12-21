@@ -6,13 +6,13 @@ import { AlertTriangle } from "lucide-react";
 import { discardAgentDraft, publishAgent, restoreAgentVersion, type ActionResult } from "@/lib/agent-actions";
 import { cn } from "@/lib/utils";
 
-const primary = "inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
+const primary = "inline-flex h-9 items-center rounded-lg border border-foreground/70 bg-card px-4 text-sm font-medium hover:bg-accent disabled:opacity-50";
 const plain = "inline-flex h-9 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent disabled:opacity-50";
 
 export function Notice({ result }: { result: ActionResult | null }) {
   if (!result) return null;
   return (
-    <p role="status" className={cn("rounded-lg border px-3 py-2 text-sm", result.ok ? "border-primary/30 bg-primary/5" : "border-destructive/40 bg-destructive/10 text-destructive")}>
+    <p role="status" className={cn("rounded-lg border px-3 py-2 text-sm", result.ok ? "text-success" : "border-destructive/40 text-destructive")}>
       {result.message}
     </p>
   );
@@ -37,9 +37,9 @@ export function DraftActions({ agentId, agentName, fieldCount, blocker, sampleDa
       <Notice result={result} />
       {blocker ? <p className="text-sm text-destructive">{blocker}</p> : null}
       {confirming ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-warning/50 bg-warning/10 p-4">
+        <div className="flex flex-col gap-3 rounded-lg border bg-accent/60 p-4">
           <p className="flex items-start gap-2 text-sm font-medium">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             {sampleData
               ? `Publish ${fieldCount} change${fieldCount === 1 ? "" : "s"} to "${agentName}"? This is sample data, so nothing is sent to ElevenLabs.`
               : `Publish ${fieldCount} change${fieldCount === 1 ? "" : "s"} to the live agent "${agentName}"? The very next phone call will use ${fieldCount === 1 ? "it" : "them"}.`}

@@ -53,14 +53,14 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
           )}
         </div>
         {!sample ? <p className="text-xs text-muted-foreground">The test link opens ElevenLabs in a new tab and talks to the live version. A test conversation uses credits.</p> : null}
-        <div className="rounded-xl border bg-card p-4">
+        <div className="rounded-xl border bg-card p-5">
           <div className="mb-3 text-sm text-muted-foreground">Last {STATS_DAYS} days</div>
           <AgentNumbers stats={stats} />
         </div>
       </div>
 
       {draft ? (
-        <section id="draft" className="flex scroll-mt-20 flex-col gap-4 rounded-xl border border-warning/50 bg-card p-4">
+        <section id="draft" className="flex scroll-mt-20 flex-col gap-4 rounded-xl border bg-card p-5">
           <div>
             <h3 className="font-semibold">Draft: not live yet</h3>
             <p className="text-sm text-muted-foreground">
@@ -92,8 +92,9 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
         {versions.length === 0 ? (
           <p className="rounded-xl border border-dashed bg-card px-4 py-8 text-center text-sm text-muted-foreground">Nothing has been published from the dashboard yet.</p>
         ) : (
-          versions.map((version) => (
-            <details key={version.id} className="rounded-xl border bg-card p-4">
+          <div className="divide-y overflow-hidden rounded-xl border bg-card">
+          {versions.map((version) => (
+            <details key={version.id} className="p-5">
               <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
                 <span>
                   <span className="font-medium">{formatDateTime(version.publishedAt)}</span>
@@ -109,7 +110,8 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
                 <Compare before={version.before} after={version.after} keys={version.changedFields} voiceNames={voiceNames} afterLabel="After" />
               </div>
             </details>
-          ))
+          ))}
+          </div>
         )}
       </section>
     </div>

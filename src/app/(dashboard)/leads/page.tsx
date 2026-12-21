@@ -59,7 +59,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <input type="checkbox" name="removed" value="yes" defaultChecked={filters.removed === "yes"} className="size-4" />
           Include removed leads
         </label>
-        <button type="submit" className={buttonClass}>Apply</button>
+        <button type="submit" className="h-9 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
         {filtered ? <Link href="/leads" className="h-9 py-2 text-sm text-link hover:underline">Clear</Link> : null}
         <a href={`/api/leads/export${queryString(query)}`} className={`${buttonClass} sm:ml-auto`}>
           <Download className="size-4" /> Export {formatNumber(total)} to CSV

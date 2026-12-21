@@ -63,12 +63,12 @@ export default async function CallPage({ params, searchParams }: { params: Promi
       </div>
 
       <CallPlayer callId={call.conversationId} turns={call.transcript ?? []} hasAudio={call.hasAudio} sampleData={isSampleData()} highlight={param(await searchParams, "q")}>
-        <section className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+        <section className="flex flex-col gap-2 rounded-xl border bg-card p-5">
           <h2 className="font-semibold">Summary</h2>
           {call.summaryTitle ? <div className="text-sm font-medium">{call.summaryTitle}</div> : null}
           <p className="text-sm whitespace-pre-wrap text-muted-foreground">{call.summary || "No summary for this call."}</p>
         </section>
-        <section className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+        <section className="flex flex-col gap-2 rounded-xl border bg-card p-5">
           <h2 className="font-semibold">Collected answers</h2>
           {answers.length === 0 ? (
             <p className="text-sm text-muted-foreground">The agent did not record any answers on this call.</p>

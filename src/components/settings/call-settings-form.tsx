@@ -50,7 +50,7 @@ export function CallSettingsForm({ items, blocker, sampleData }: { items: Item[]
           <div key={setting.key} className="flex flex-col gap-1.5">
             <label htmlFor={`cs-${setting.key}`} className="flex items-center gap-2 text-sm font-medium">
               {setting.label}
-              {present && values[setting.key].trim() !== value ? <span className="rounded-full border border-warning/40 bg-warning/10 px-1.5 text-[11px] font-normal text-warning">changed</span> : null}
+              {present && values[setting.key].trim() !== value ? <span className="rounded-full bg-accent px-2 text-[11px] font-normal text-muted-foreground">changed</span> : null}
             </label>
             {!present ? (
               <p className="text-sm text-muted-foreground">Not in the sheet&apos;s Settings tab ({setting.key}).</p>
@@ -70,12 +70,12 @@ export function CallSettingsForm({ items, blocker, sampleData }: { items: Item[]
         ))}
       </div>
 
-      {result ? <p role="status" className={cn("rounded-lg border px-3 py-2 text-sm", result.ok ? "border-primary/30 bg-primary/5" : "border-destructive/40 bg-destructive/10 text-destructive")}>{result.message}</p> : null}
+      {result ? <p role="status" className={cn("rounded-lg border px-3 py-2 text-sm", result.ok ? "text-success" : "border-destructive/40 text-destructive")}>{result.message}</p> : null}
       {blocker ? <p className="text-sm text-destructive">{blocker}</p> : null}
       {problems.length > 0 ? <p className="text-sm text-destructive">{problems[0]}</p> : null}
 
       {reviewing && changed.length > 0 && problems.length === 0 ? (
-        <div className={cn("flex flex-col gap-3 rounded-lg border p-4", risky.length ? "border-warning/50 bg-warning/10" : "bg-muted/40")}>
+        <div className={cn("flex flex-col gap-3 rounded-lg border p-4", risky.length ? "bg-accent/60" : "bg-accent/60")}>
           <p className="text-sm font-medium">{sampleData ? "Save these changes? This is sample data, so nothing is written to a Google Sheet." : "Save these changes to the Settings tab of your Google Sheet?"}</p>
           <ul className="text-sm">
             {changed.map((i) => (
@@ -91,7 +91,7 @@ export function CallSettingsForm({ items, blocker, sampleData }: { items: Item[]
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} className="mt-0.5 size-4" />
               <span className="flex items-start gap-1.5">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 {risky.some((i) => i.setting.key === "calling_enabled")
                   ? "I understand that turning calling on makes the sheet start real phone calls, which cost money."
                   : "I understand that more calls at a time means more real phone calls running at once, which cost money."}

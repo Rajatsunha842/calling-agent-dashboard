@@ -67,14 +67,14 @@ export function AgentEditor({ agentId, live, draft, voices, llms }: { agentId: s
       }}
     >
       {GROUPS.map((group) => (
-        <fieldset key={group} className="rounded-xl border bg-card p-4">
+        <fieldset key={group} className="rounded-xl border bg-card p-5">
           <legend className="px-1 text-sm font-semibold">{group}</legend>
           <div className={cn("grid gap-4", group !== "Conversation" && "sm:grid-cols-2 lg:grid-cols-3")}>
             {AGENT_FIELDS.filter((f) => f.group === group).map((f) => (
               <div key={f.key} className="flex flex-col gap-1.5">
                 <label htmlFor={`field-${f.key}`} className="flex items-center gap-2 text-sm font-medium">
                   {f.label}
-                  {differs(f) ? <span className="rounded-full border border-warning/40 bg-warning/10 px-1.5 text-[11px] font-normal text-warning">changed</span> : null}
+                  {differs(f) ? <span className="rounded-full bg-accent px-2 text-[11px] font-normal text-muted-foreground">changed</span> : null}
                 </label>
                 {control(f)}
                 {f.help ? <p className="text-xs text-muted-foreground">{f.help}</p> : null}

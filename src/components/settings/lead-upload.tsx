@@ -7,7 +7,7 @@ import { TARGETS, type Mapping, type PlannedRow } from "@/lib/lead-import";
 import type { ImportOutcome, ImportPreview } from "@/lib/settings-service";
 import { cn } from "@/lib/utils";
 
-const primary = "inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
+const primary = "inline-flex h-9 items-center rounded-lg border border-foreground/70 bg-card px-4 text-sm font-medium hover:bg-accent disabled:opacity-50";
 const plain = "inline-flex h-9 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent disabled:opacity-50";
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -105,7 +105,7 @@ export function LeadUpload({ blocker, sampleData }: { blocker: string | null; sa
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files[0]); }}
-        className={cn("flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center", over ? "border-primary bg-primary/5" : "border-border")}
+        className={cn("flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center", over ? "border-foreground/50 bg-accent" : "border-border")}
       >
         <FileUp className="size-6 text-muted-foreground" />
         <p className="text-sm">{file ? `Checking ${file.name}` : "Drag a CSV file here"}</p>
@@ -114,7 +114,7 @@ export function LeadUpload({ blocker, sampleData }: { blocker: string | null; sa
         <p className="text-xs text-muted-foreground">Up to 5 MB. Choosing a file only checks it. Nothing is added until you confirm.</p>
       </div>
 
-      {message ? <p role="status" className={cn("rounded-lg border px-3 py-2 text-sm", message.ok ? "border-primary/30 bg-primary/5" : "border-destructive/40 bg-destructive/10 text-destructive")}>{message.text}</p> : null}
+      {message ? <p role="status" className={cn("rounded-lg border px-3 py-2 text-sm", message.ok ? "text-success" : "border-destructive/40 text-destructive")}>{message.text}</p> : null}
 
       {file && preview ? (
         <>
@@ -136,7 +136,7 @@ export function LeadUpload({ blocker, sampleData }: { blocker: string | null; sa
             {preview.notes.map((note) => (
               <p key={note} className="text-sm text-muted-foreground">{note}</p>
             ))}
-            {preview.missingColumns.length > 0 ? <p className="text-sm text-warning">The Leads tab has no column for {preview.missingColumns.join(", ")}, so that part of the file is not added.</p> : null}
+            {preview.missingColumns.length > 0 ? <p className="text-sm text-muted-foreground">The Leads tab has no column for {preview.missingColumns.join(", ")}, so that part of the file is not added.</p> : null}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -148,7 +148,7 @@ export function LeadUpload({ blocker, sampleData }: { blocker: string | null; sa
                 { label: "Duplicates (skipped)", value: preview.summary.duplicate },
                 { label: "Invalid (skipped)", value: preview.summary.invalid },
               ].map((item) => (
-                <div key={item.label} className={cn("rounded-lg border p-3", item.strong && "border-primary/40 bg-primary/5")}>
+                <div key={item.label} className={cn("rounded-lg border p-3", item.strong && "bg-accent")}>
                   <dt className="text-xs text-muted-foreground">{item.label}</dt>
                   <dd className="text-xl font-semibold tabular-nums">{item.value.toLocaleString("en-IN")}</dd>
                 </div>
@@ -171,7 +171,7 @@ export function LeadUpload({ blocker, sampleData }: { blocker: string | null; sa
           <div className="flex flex-col gap-2">
             <h4 className="text-sm font-semibold">3. Add the new leads</h4>
             {confirming ? (
-              <div className="flex flex-col gap-3 rounded-lg border border-warning/50 bg-warning/10 p-4">
+              <div className="flex flex-col gap-3 rounded-lg border bg-accent/60 p-4">
                 <p className="text-sm font-medium">
                   {sampleData
                     ? `Add ${preview.summary.new} new leads? This is sample data, so nothing is written to a Google Sheet.`
