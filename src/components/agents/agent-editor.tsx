@@ -67,7 +67,7 @@ export function AgentEditor({ agentId, live, draft, voices, llms }: { agentId: s
       }}
     >
       {GROUPS.map((group) => (
-        <fieldset key={group} className="rounded-xl border bg-card p-4 shadow-xs">
+        <fieldset key={group} className="rounded-xl border bg-card p-4">
           <legend className="px-1 text-sm font-semibold">{group}</legend>
           <div className={cn("grid gap-4", group !== "Conversation" && "sm:grid-cols-2 lg:grid-cols-3")}>
             {AGENT_FIELDS.filter((f) => f.group === group).map((f) => (

@@ -11,10 +11,10 @@ export function PlanPriceForm({ price }: { price: number | null }) {
           inputMode="decimal"
           defaultValue={price ?? ""}
           placeholder="e.g. 8500"
-          className="h-8 w-32 rounded-md border bg-background px-2 text-sm text-foreground"
+          className="h-9 w-32 rounded-lg border bg-card px-2 text-sm text-foreground"
         />
       </label>
-      <button type="submit" className="h-8 rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent hover:text-accent-foreground">
+      <button type="submit" className="h-9 rounded-lg border bg-card px-3.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground">
         Save
       </button>
     </form>

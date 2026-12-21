@@ -44,7 +44,7 @@ export function SyncButton() {
             <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
               <p
                 className={cn(
-                  "pointer-events-auto max-w-md rounded-lg border bg-popover px-4 py-2.5 text-sm shadow-lg",
+                  "pointer-events-auto max-w-md rounded-lg border bg-popover px-4 py-2.5 text-sm shadow-sm",
                   !note.ok && "border-destructive/40 text-destructive",
                 )}
               >

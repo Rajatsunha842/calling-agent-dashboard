@@ -16,7 +16,7 @@ export default function AgentsPage() {
         <p className="rounded-xl border border-dashed bg-card px-4 py-12 text-center text-sm text-muted-foreground">No agents yet. They appear here after the first sync with ElevenLabs.</p>
       ) : (
         agents.map((agent) => (
-          <Link key={agent.id} href={`/agents/${encodeURIComponent(agent.id)}`} className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-xs transition-colors hover:border-primary/50">
+          <Link key={agent.id} href={`/agents/${encodeURIComponent(agent.id)}`} className="flex flex-col gap-4 rounded-xl border bg-card p-5 transition-colors hover:bg-accent/60">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold">{agent.name}</h2>
               {agent.hasDraft ? <Badge variant="warning">Unpublished draft</Badge> : null}

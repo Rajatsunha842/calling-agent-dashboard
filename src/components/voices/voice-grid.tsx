@@ -98,7 +98,7 @@ export function VoiceGrid({ voices, agents, sampleData }: { voices: VoiceItem[];
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs">
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
         <div>
           <h2 className="font-semibold">Test line</h2>
           <p className="text-sm text-muted-foreground">
@@ -156,7 +156,7 @@ export function VoiceGrid({ voices, agents, sampleData }: { voices: VoiceItem[];
             const drafted = agents.filter((a) => a.draftVoiceId === voice.id);
             const others = agents.filter((a) => a.voiceId !== voice.id);
             return (
-              <li key={voice.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs">
+              <li key={voice.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="truncate font-semibold">{voice.name}</h3>

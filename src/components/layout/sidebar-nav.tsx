@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, PhoneCall } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { logout } from "@/lib/auth-actions";
 import { NAV_ITEMS, isActive } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -12,11 +12,8 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center gap-2.5 px-4">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <PhoneCall className="size-4" />
-        </div>
-        <span className="font-semibold">Calling Dashboard</span>
+      <div className="flex h-14 items-center px-6">
+        <span className="font-semibold tracking-tight">Calling Dashboard</span>
       </div>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-1 px-3 py-2">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
@@ -29,9 +26,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                active
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                active ? "bg-accent text-foreground" : "font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground",
               )}
             >
               <Icon className="size-4" />

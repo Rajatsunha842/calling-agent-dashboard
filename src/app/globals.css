@@ -3,62 +3,76 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Calm, mostly neutral theme. Color is kept for status dots, links, charts
+ * and success or error messages. Light is the default; dark is a soft grey.
+ */
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.002 260);
-  --foreground: oklch(0.2 0.02 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 265);
-  --primary: oklch(0.5 0.19 272);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.006 265);
-  --secondary-foreground: oklch(0.25 0.02 265);
-  --muted: oklch(0.96 0.006 265);
-  --muted-foreground: oklch(0.5 0.02 265);
-  --accent: oklch(0.95 0.015 272);
-  --accent-foreground: oklch(0.3 0.08 272);
-  --destructive: oklch(0.56 0.22 27);
-  --warning: oklch(0.55 0.13 70);
-  --border: oklch(0.91 0.008 265);
-  --input: oklch(0.91 0.008 265);
-  --ring: oklch(0.5 0.19 272);
-  --sidebar: oklch(1 0 0);
-  /* Chart colors: checked for color-blind safety against the card surface. */
-  --chart-answered: #257de0;
-  --chart-no-answer: #00b894;
-  --chart-failed: #f47230;
-  --chart-grid: #e7e7e7;
-  --chart-axis: #c2c2c2;
+  --background: #f7f8f9;
+  --foreground: #1f2328;
+  --card: #ffffff;
+  --card-foreground: #1f2328;
+  --popover: #ffffff;
+  --popover-foreground: #1f2328;
+  --primary: #2b3138;
+  --primary-foreground: #ffffff;
+  --secondary: #eff1f3;
+  --secondary-foreground: #1f2328;
+  --muted: #eff1f3;
+  --muted-foreground: #626a73;
+  --accent: #eff1f3;
+  --accent-foreground: #1f2328;
+  --link: #3f5b75;
+  --success: #3b7558;
+  --destructive: #b04545;
+  --warning: #8c6a24;
+  --border: #e6e8eb;
+  --input: #8b929a;
+  --ring: #626a73;
+  --sidebar: #ffffff;
+  --hot: #b0523c;
+  --warm: #8c6a24;
+  --cold: #4c6f92;
+  /* Charts: one calm blue-grey, a lighter step of it, and the error red for failures. */
+  --chart-answered: #5b7690;
+  --chart-no-answer: #a3b3c3;
+  --chart-failed: #b04545;
+  --chart-grid: #eceef0;
+  --chart-axis: #d5d9dd;
 }
 
 .dark {
-  --background: oklch(0.16 0.012 265);
-  --foreground: oklch(0.96 0.005 265);
-  --card: oklch(0.2 0.014 265);
-  --card-foreground: oklch(0.96 0.005 265);
-  --popover: oklch(0.2 0.014 265);
-  --popover-foreground: oklch(0.96 0.005 265);
-  --primary: oklch(0.68 0.16 272);
-  --primary-foreground: oklch(0.16 0.012 265);
-  --secondary: oklch(0.26 0.016 265);
-  --secondary-foreground: oklch(0.96 0.005 265);
-  --muted: oklch(0.26 0.016 265);
-  --muted-foreground: oklch(0.72 0.02 265);
-  --accent: oklch(0.28 0.04 272);
-  --accent-foreground: oklch(0.9 0.05 272);
-  --destructive: oklch(0.7 0.19 22);
-  --warning: oklch(0.8 0.13 80);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.68 0.16 272);
-  --sidebar: oklch(0.19 0.013 265);
-  --chart-answered: #338ced;
-  --chart-no-answer: #00a888;
-  --chart-failed: #e76624;
-  --chart-grid: #303030;
-  --chart-axis: #474747;
+  --background: #212429;
+  --foreground: #eceef0;
+  --card: #292d33;
+  --card-foreground: #eceef0;
+  --popover: #292d33;
+  --popover-foreground: #eceef0;
+  --primary: #e4e7ea;
+  --primary-foreground: #1f2328;
+  --secondary: #343940;
+  --secondary-foreground: #eceef0;
+  --muted: #343940;
+  --muted-foreground: #a9b0b8;
+  --accent: #343940;
+  --accent-foreground: #eceef0;
+  --link: #9db6cd;
+  --success: #83b79b;
+  --destructive: #e09090;
+  --warning: #cdaa62;
+  --border: #3a3f46;
+  --input: #7f8791;
+  --ring: #a9b0b8;
+  --sidebar: #292d33;
+  --hot: #dd8f7b;
+  --warm: #cdaa62;
+  --cold: #8fb0d0;
+  --chart-answered: #86a0b9;
+  --chart-no-answer: #56677a;
+  --chart-failed: #e09090;
+  --chart-grid: #343940;
+  --chart-axis: #4a5059;
 }
 
 @theme inline {
@@ -78,6 +92,11 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
+  --color-link: var(--link);
+  --color-success: var(--success);
+  --color-hot: var(--hot);
+  --color-warm: var(--warm);
+  --color-cold: var(--cold);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -96,5 +115,15 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Form fields get the darker field border so they are easy to find. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    border-color: var(--input);
+  }
+  ::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
   }
 }

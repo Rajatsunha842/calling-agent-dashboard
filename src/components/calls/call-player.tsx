@@ -64,7 +64,7 @@ export function CallPlayer({ callId, turns, hasAudio, sampleData, highlight, chi
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4 lg:sticky lg:top-20">
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs">
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
           <h2 className="font-semibold">Recording</h2>
           {!hasAudio ? (
             <p className="text-sm text-muted-foreground">This call has no recording.</p>
@@ -101,7 +101,7 @@ export function CallPlayer({ callId, turns, hasAudio, sampleData, highlight, chi
         {children}
       </div>
 
-      <section className="rounded-xl border bg-card p-4 shadow-xs">
+      <section className="rounded-xl border bg-card p-4">
         <h2 className="font-semibold">Conversation</h2>
         <p className="mb-4 text-sm text-muted-foreground">
           {turns.length === 0 ? "" : hasAudio && !problem ? "Agent on the left, prospect on the right. Click a time to hear that moment." : "Agent on the left, prospect on the right."}
@@ -118,7 +118,7 @@ export function CallPlayer({ callId, turns, hasAudio, sampleData, highlight, chi
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span>{agent ? "Agent" : "Prospect"}</span>
                     {hasAudio && !problem ? (
-                      <button type="button" onClick={() => jump(turn.timeInCallSecs)} className="inline-flex items-center gap-1 rounded-sm tabular-nums text-primary hover:underline" aria-label={`Play from ${time}`}>
+                      <button type="button" onClick={() => jump(turn.timeInCallSecs)} className="inline-flex items-center gap-1 rounded-sm tabular-nums text-link hover:underline" aria-label={`Play from ${time}`}>
                         <Play className="size-3" />
                         {time}
                       </button>

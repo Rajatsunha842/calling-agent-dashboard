@@ -8,22 +8,22 @@ const PRESETS = [
   { key: "30d", label: "30 days" },
 ] as const;
 
-const field = "h-8 rounded-md border bg-background px-2 text-sm";
+const field = "h-9 rounded-lg border bg-card px-2.5 text-sm text-foreground";
 
 /** Date range and agent filter. Choices live in the page address, so a view can be bookmarked or shared. */
 export function OverviewFilters({ range, agentId, agents }: { range: DateRange; agentId: string | null; agents: { id: string; name: string | null }[] }) {
   const agentParam = agentId ? `&agent=${encodeURIComponent(agentId)}` : "";
   return (
-    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-      <div className="inline-flex rounded-lg border bg-card p-0.5" role="group" aria-label="Date range">
+    <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+      <div className="inline-flex rounded-lg bg-accent p-1" role="group" aria-label="Date range">
         {PRESETS.map((preset) => (
           <Link
             key={preset.key}
             href={`/?range=${preset.key}${agentParam}`}
             aria-current={range.key === preset.key ? "true" : undefined}
             className={cn(
-              "rounded-md px-3 py-1 text-sm",
-              range.key === preset.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              "rounded-md px-3.5 py-1 text-sm",
+              range.key === preset.key ? "bg-card font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {preset.label}
@@ -51,7 +51,7 @@ export function OverviewFilters({ range, agentId, agents }: { range: DateRange; 
             ))}
           </select>
         </label>
-        <button type="submit" className="h-8 rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent hover:text-accent-foreground">
+        <button type="submit" className="h-9 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
           Apply
         </button>
       </form>

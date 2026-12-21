@@ -37,8 +37,8 @@ export function LeadDetailView({ detail }: { detail: LeadDetail }) {
 
       <Section title="Contact">
         <dl>
-          <Fact label="Phone">{lead.phone ? <a className="text-primary hover:underline" href={`tel:${lead.phone}`}>{lead.phone}</a> : "—"}</Fact>
-          <Fact label="Email">{lead.email ? <a className="text-primary hover:underline" href={`mailto:${lead.email}`}>{lead.email}</a> : "—"}</Fact>
+          <Fact label="Phone">{lead.phone ? <a className="text-link hover:underline" href={`tel:${lead.phone}`}>{lead.phone}</a> : "—"}</Fact>
+          <Fact label="Email">{lead.email ? <a className="text-link hover:underline" href={`mailto:${lead.email}`}>{lead.email}</a> : "—"}</Fact>
           <Fact label="Lead ID">{lead.leadId}</Fact>
           {lead.webinarMinutes != null ? <Fact label="Webinar minutes watched">{formatNumber(lead.webinarMinutes)}</Fact> : null}
           {lead.consent ? <Fact label="Consent">{lead.consent}</Fact> : null}
@@ -61,7 +61,7 @@ export function LeadDetailView({ detail }: { detail: LeadDetail }) {
       <Section title="Summary">
         {lead.summary ? <p className="text-sm whitespace-pre-wrap">{lead.summary}</p> : none("No summary yet.")}
         {lead.conversationId ? (
-          <Link href={`/calls/${encodeURIComponent(lead.conversationId)}`} className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline">
+          <Link href={`/calls/${encodeURIComponent(lead.conversationId)}`} className="inline-flex w-fit items-center gap-1.5 text-sm text-link hover:underline">
             <FileText className="size-4" /> Open the transcript of the latest call
           </Link>
         ) : null}
@@ -83,7 +83,7 @@ export function LeadDetailView({ detail }: { detail: LeadDetail }) {
                       {call.durationSecs > 0 ? <span className="text-muted-foreground tabular-nums">{formatDuration(call.durationSecs)}</span> : null}
                       <OutcomeBadge outcome={call.outcome} />
                       {call.leadStatus ? <LeadStatusBadge value={call.leadStatus} /> : null}
-                      {call.hasTranscript ? <span className="text-primary">Transcript</span> : null}
+                      {call.hasTranscript ? <span className="text-link">Transcript</span> : null}
                     </span>
                   </Link>
                 </li>

@@ -81,7 +81,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
           Completed only
         </label>
         <button type="submit" className={buttonClass}>Apply</button>
-        {filtered ? <Link href="/calls" className="h-9 py-2 text-sm text-primary hover:underline">Clear</Link> : null}
+        {filtered ? <Link href="/calls" className="h-9 py-2 text-sm text-link hover:underline">Clear</Link> : null}
       </form>
 
       {total === 0 ? (

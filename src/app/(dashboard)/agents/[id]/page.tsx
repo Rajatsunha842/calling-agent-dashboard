@@ -47,20 +47,20 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
           {sample ? (
             <span className="text-sm text-muted-foreground">Sample agent: the test link works once your real agents are synced.</span>
           ) : (
-            <a href={`https://elevenlabs.io/app/talk-to?agent_id=${encodeURIComponent(agent.id)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+            <a href={`https://elevenlabs.io/app/talk-to?agent_id=${encodeURIComponent(agent.id)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-link hover:underline">
               <ExternalLink className="size-4" /> Talk to this agent
             </a>
           )}
         </div>
         {!sample ? <p className="text-xs text-muted-foreground">The test link opens ElevenLabs in a new tab and talks to the live version. A test conversation uses credits.</p> : null}
-        <div className="rounded-xl border bg-card p-4 shadow-xs">
+        <div className="rounded-xl border bg-card p-4">
           <div className="mb-3 text-sm text-muted-foreground">Last {STATS_DAYS} days</div>
           <AgentNumbers stats={stats} />
         </div>
       </div>
 
       {draft ? (
-        <section id="draft" className="flex scroll-mt-20 flex-col gap-4 rounded-xl border border-warning/50 bg-card p-4 shadow-xs">
+        <section id="draft" className="flex scroll-mt-20 flex-col gap-4 rounded-xl border border-warning/50 bg-card p-4">
           <div>
             <h3 className="font-semibold">Draft: not live yet</h3>
             <p className="text-sm text-muted-foreground">
@@ -93,7 +93,7 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
           <p className="rounded-xl border border-dashed bg-card px-4 py-8 text-center text-sm text-muted-foreground">Nothing has been published from the dashboard yet.</p>
         ) : (
           versions.map((version) => (
-            <details key={version.id} className="rounded-xl border bg-card p-4 shadow-xs">
+            <details key={version.id} className="rounded-xl border bg-card p-4">
               <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
                 <span>
                   <span className="font-medium">{formatDateTime(version.publishedAt)}</span>

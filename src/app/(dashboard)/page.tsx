@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CallsPerDayChart, CreditsPerDayChart, PickupByHourChart } from "@/components/overview/charts";
 import { OverviewFilters } from "@/components/overview/filters";
+import { StatusDot } from "@/components/data/badges";
 import { PlanPriceForm } from "@/components/overview/plan-price-form";
 import { formatNumber, formatPercent, formatRupees } from "@/lib/format";
 import { getAgentOptions, getOverview, getPlanPrice } from "@/lib/overview";
@@ -14,15 +15,25 @@ export const metadata: Metadata = { title: "Overview" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-function Tile({ label, value, note, href }: { label: string; value: string; note?: string; href: string }) {
+/** One card holding several related numbers, split by thin dividers. */
+function Group({ label, columns, children }: { label: string; columns: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="group rounded-xl border bg-card p-4 shadow-xs transition-colors hover:border-primary/50">
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
+    <section aria-label={label} className="h-full overflow-hidden rounded-xl border bg-card">
+      <div className={`-mr-px -mb-px grid h-[calc(100%+1px)] ${columns}`}>{children}</div>
+    </section>
+  );
+}
+
+function Tile({ label, value, note, href, dot }: { label: string; value: string; note?: string; href: string; dot?: boolean }) {
+  return (
+    <Link href={href} className="group flex flex-col gap-1.5 border-r border-b p-4 transition-colors hover:bg-accent/60 sm:p-6">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        {dot ? <StatusDot value={label} /> : null}
         {label}
-        <ArrowRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
+        <ArrowRight className="ml-auto size-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-      {note ? <div className="mt-0.5 text-xs text-muted-foreground">{note}</div> : null}
+      <div className="text-3xl leading-tight font-semibold tracking-tight tabular-nums">{value}</div>
+      {note ? <div className="text-xs text-muted-foreground">{note}</div> : null}
     </Link>
   );
 }
@@ -50,7 +61,7 @@ function ListCard({ title, description, count, href, empty, children }: { title:
           <CardDescription>{description}</CardDescription>
         </div>
         {count > 0 ? (
-          <Link href={href} className="shrink-0 text-sm text-primary hover:underline">
+          <Link href={href} className="shrink-0 text-sm text-link hover:underline">
             See all
           </Link>
         ) : null}
@@ -83,8 +94,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
   const splitTotal = spend.voiceCredits + spend.llmCredits;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
         <OverviewFilters range={range} agentId={agentId} agents={agents} />
         <p className="text-sm text-muted-foreground">
           Showing {range.key === "custom" ? range.label : range.label.toLowerCase()}
@@ -93,36 +104,48 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
         </p>
       </div>
 
-      <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile
-          label="Calls placed"
-          value={formatNumber(tiles.placed)}
-          note={[tiles.ringing ? `${formatNumber(tiles.ringing)} still ringing` : "", tiles.inbound ? `plus ${formatNumber(tiles.inbound)} calls received` : ""].filter(Boolean).join(", ") || "Calls the agent made"}
-          href={callsLink("&direction=outbound")}
-        />
-        <Tile label="Answered" value={formatNumber(tiles.answered)} note={`${formatPercent(tiles.answered, settled)} picked up`} href={callsLink("&direction=outbound&outcome=answered")} />
-        <Tile label="Completed" value={formatNumber(tiles.completed)} note={`${formatPercent(tiles.completed, tiles.answered)} of answered calls got a lead status`} href={callsLink("&direction=outbound&completed=yes")} />
-        <Tile label="Credits spent" value={formatNumber(tiles.creditsSpent)} note={inRupees(tiles.creditsSpent) ?? "Add the plan price below to see rupees"} href={callsLink()} />
-        <Tile label="HOT" value={formatNumber(tiles.hot)} note="People, by their latest call" href={callsLink("&lead_status=HOT")} />
-        <Tile label="WARM" value={formatNumber(tiles.warm)} note="People, by their latest call" href={callsLink("&lead_status=WARM")} />
-        <Tile label="COLD" value={formatNumber(tiles.cold)} note="People, by their latest call" href={callsLink("&lead_status=COLD")} />
-        <Tile
-          label="Credits left"
-          value={plan ? formatNumber(plan.creditsLeft) : "—"}
-          note={plan ? `of ${formatNumber(plan.creditsLimit)} this billing period${plan.resetsAt ? `, resets ${formatDate(plan.resetsAt)}` : ""}` : "Not known until ElevenLabs is connected"}
-          href="/settings"
-        />
-      </section>
+      <div className="flex flex-col gap-5">
+        <Group label="Calls" columns="grid-cols-3">
+          <Tile
+            label="Calls placed"
+            value={formatNumber(tiles.placed)}
+            note={[tiles.ringing ? `${formatNumber(tiles.ringing)} still ringing` : "", tiles.inbound ? `plus ${formatNumber(tiles.inbound)} calls received` : ""].filter(Boolean).join(", ") || "Calls the agent made"}
+            href={callsLink("&direction=outbound")}
+          />
+          <Tile label="Answered" value={formatNumber(tiles.answered)} note={`${formatPercent(tiles.answered, settled)} picked up`} href={callsLink("&direction=outbound&outcome=answered")} />
+          <Tile label="Completed" value={formatNumber(tiles.completed)} note={`${formatPercent(tiles.completed, tiles.answered)} of answered calls got a lead status`} href={callsLink("&direction=outbound&completed=yes")} />
+        </Group>
+        <div className="grid gap-5 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <Group label="People by lead status" columns="grid-cols-3">
+              <Tile dot label="HOT" value={formatNumber(tiles.hot)} note="People, by their latest call" href={callsLink("&lead_status=HOT")} />
+              <Tile dot label="WARM" value={formatNumber(tiles.warm)} note="People, by their latest call" href={callsLink("&lead_status=WARM")} />
+              <Tile dot label="COLD" value={formatNumber(tiles.cold)} note="People, by their latest call" href={callsLink("&lead_status=COLD")} />
+            </Group>
+          </div>
+          <div className="lg:col-span-2">
+            <Group label="Credits" columns="grid-cols-2">
+              <Tile label="Credits spent" value={formatNumber(tiles.creditsSpent)} note={inRupees(tiles.creditsSpent) ?? "Add the plan price below to see rupees"} href={callsLink()} />
+              <Tile
+                label="Credits left"
+                value={plan ? formatNumber(plan.creditsLeft) : "—"}
+                note={plan ? `of ${formatNumber(plan.creditsLimit)} this billing period${plan.resetsAt ? `, resets ${formatDate(plan.resetsAt)}` : ""}` : "Not known until ElevenLabs is connected"}
+                href="/settings"
+              />
+            </Group>
+          </div>
+        </div>
+      </div>
 
       {!data.hasCalls ? (
-        <p className="rounded-xl border border-dashed bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
           No calls were found for this period{agentId ? " and agent" : ""}. Try a longer date range.
         </p>
       ) : null}
 
-      <section aria-labelledby="spend-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="spend-heading" className="flex flex-col gap-4">
         <h2 id="spend-heading" className="text-lg font-semibold">Spend</h2>
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-3">
           <CreditsPerDayChart data={data.days} rupeesPerCredit={rupeesPerCredit} className="lg:col-span-2" />
           <Card>
             <CardHeader>
@@ -170,9 +193,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
         </div>
       </section>
 
-      <section aria-labelledby="calling-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="calling-heading" className="flex flex-col gap-4">
         <h2 id="calling-heading" className="text-lg font-semibold">Calling</h2>
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-3">
           <CallsPerDayChart data={data.days} drillBase={agentParam} className="lg:col-span-2" />
           <Card>
             <CardHeader>
@@ -203,28 +226,28 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
         <PickupByHourChart data={data.hours} />
       </section>
 
-      <section aria-labelledby="queue-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="queue-heading" className="flex flex-col gap-4">
         <div>
           <h2 id="queue-heading" className="text-lg font-semibold">Queue</h2>
           <p className="text-sm text-muted-foreground">Where the {formatNumber(data.totalLeads)} leads in the sheet stand right now.</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Group label="Leads by dialing state" columns="grid-cols-2 sm:grid-cols-4">
           {data.queue.map((item) => (
-            <Link key={item.status} href={`/leads?status=${encodeURIComponent(item.status)}`} className="rounded-xl border bg-card p-4 shadow-xs transition-colors hover:border-primary/50">
+            <Link key={item.status} href={`/leads?status=${encodeURIComponent(item.status)}`} className="flex flex-col gap-1.5 border-r border-b p-4 transition-colors hover:bg-accent/60 sm:p-5">
               <div className="text-sm text-muted-foreground">{item.status}</div>
-              <div className="mt-1 text-2xl font-semibold tabular-nums">{formatNumber(item.count)}</div>
+              <div className="text-2xl font-semibold tracking-tight tabular-nums">{formatNumber(item.count)}</div>
             </Link>
           ))}
-        </div>
+        </Group>
       </section>
 
-      <section aria-labelledby="todo-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="todo-heading" className="flex flex-col gap-4">
         <h2 id="todo-heading" className="text-lg font-semibold">Needs attention</h2>
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-3">
           <ListCard title="Callbacks waiting" description="Asked to be called back. Oldest first, in their own words." count={lists.callbackCount} href="/leads?status=CALLBACK" empty="Nobody is waiting for a callback.">
             {lists.callbacks.map((lead) => (
               <li key={lead.leadId} className="py-2.5">
-                <Link href={`/leads?lead=${encodeURIComponent(lead.leadId)}`} className="block hover:text-primary">
+                <Link href={`/leads?lead=${encodeURIComponent(lead.leadId)}`} className="block hover:text-link">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-medium">{lead.name || "No name"}</span>
                     <span className="shrink-0 text-sm tabular-nums">{lead.callbackText || (lead.callbackTime ? formatDateTime(lead.callbackTime) : "No time given")}</span>
@@ -237,7 +260,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
           <ListCard title="Newest HOT leads" description="Most recently called first." count={lists.hotLeadCount} href="/leads?lead_status=HOT" empty="No HOT leads yet.">
             {lists.hotLeads.map((lead) => (
               <li key={lead.leadId} className="py-2.5">
-                <Link href={`/leads?lead=${encodeURIComponent(lead.leadId)}`} className="block hover:text-primary">
+                <Link href={`/leads?lead=${encodeURIComponent(lead.leadId)}`} className="block hover:text-link">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-medium">{lead.name || "No name"}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">{lead.lastCall ? formatDate(lead.lastCall) : ""}</span>

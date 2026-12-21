@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Settings" };
 
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-20 flex-col gap-4 rounded-xl border bg-card p-5 shadow-xs">
+    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-20 flex-col gap-4 rounded-xl border bg-card p-5">
       <div>
         <h2 id={`${id}-title`} className="text-lg font-semibold">{title}</h2>
         <p className="text-sm text-muted-foreground">{description}</p>
@@ -64,7 +64,7 @@ export default function SettingsPage() {
                     {formatDateTime(backup.madeAt)}
                     <span className="ml-2 text-muted-foreground">{backup.beforeImport ? "before a lead upload" : "made by hand"}, {formatNumber(Math.max(1, Math.round(backup.bytes / 1024)))} KB</span>
                   </span>
-                  <a href={`/api/backups/file?name=${encodeURIComponent(backup.name)}`} className="text-primary hover:underline">Download</a>
+                  <a href={`/api/backups/file?name=${encodeURIComponent(backup.name)}`} className="text-link hover:underline">Download</a>
                 </li>
               ))}
             </ul>

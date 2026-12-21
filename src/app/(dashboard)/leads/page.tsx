@@ -60,7 +60,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           Include removed leads
         </label>
         <button type="submit" className={buttonClass}>Apply</button>
-        {filtered ? <Link href="/leads" className="h-9 py-2 text-sm text-primary hover:underline">Clear</Link> : null}
+        {filtered ? <Link href="/leads" className="h-9 py-2 text-sm text-link hover:underline">Clear</Link> : null}
         <a href={`/api/leads/export${queryString(query)}`} className={`${buttonClass} sm:ml-auto`}>
           <Download className="size-4" /> Export {formatNumber(total)} to CSV
         </a>

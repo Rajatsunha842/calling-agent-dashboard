@@ -22,7 +22,7 @@ export const hourLabel = (hour: number) => `${hour % 12 === 0 ? 12 : hour % 12} 
 
 function TooltipBox({ title, rows }: { title: string; rows: { label: string; value: string; color?: string }[] }) {
   return (
-    <div className="rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
+    <div className="rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm">
       <div className="mb-1 font-medium">{title}</div>
       {rows.map((row) => (
         <div key={row.label} className="flex items-center justify-between gap-4">
