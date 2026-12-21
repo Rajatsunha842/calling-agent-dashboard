@@ -7,7 +7,7 @@ import { saveAgentDraft, type ActionResult } from "@/lib/agent-actions";
 import { AGENT_FIELDS, GROUPS, sameValue, type AgentField } from "@/lib/agent-fields";
 import { cn } from "@/lib/utils";
 
-const input = "w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+const input = "w-full rounded-lg border bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 const LANGUAGE_NAMES: Record<string, string> = { en: "English", hi: "Hindi" };
 
 type Option = { value: string; label: string };

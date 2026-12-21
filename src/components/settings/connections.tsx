@@ -6,7 +6,7 @@ import { saveConnectionAction, testConnectionAction } from "@/lib/settings-actio
 import { cn } from "@/lib/utils";
 
 const plain = "inline-flex h-9 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent disabled:opacity-50";
-const field = "h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm";
+const field = "h-9 min-w-0 flex-1 rounded-lg border bg-card px-2 text-sm";
 
 type Result = { ok: boolean; message: string } | null;
 const Note = ({ result }: { result: Result }) => (result ? <p role="status" className={cn("text-sm", result.ok ? "text-foreground" : "text-destructive")}>{result.message}</p> : null);
@@ -63,7 +63,7 @@ export function Connections({ status }: { status: { elevenLabs: { set: boolean; 
         title="Google service account"
         status={status.sheet.serviceAccount && status.sheet.keySet ? `Saved: ${status.sheet.serviceAccount}. Share the sheet with this address as an Editor.` : "Not set up yet. The README explains how to create one."}
       >
-        <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={3} placeholder="Paste everything from the JSON key file Google gave you" aria-label="Service account JSON key file" className="w-full rounded-md border bg-background px-2 py-1.5 font-mono text-xs" />
+        <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={3} placeholder="Paste everything from the JSON key file Google gave you" aria-label="Service account JSON key file" className="w-full rounded-lg border bg-card px-2 py-1.5 font-mono text-xs" />
         <div>
           <button type="button" disabled={pending || !json.trim()} onClick={() => run("sa", () => saveConnectionAction("service-account", json), () => setJson(""))} className={plain}>Save</button>
         </div>

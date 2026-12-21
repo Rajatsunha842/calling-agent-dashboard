@@ -55,13 +55,13 @@ export function CallSettingsForm({ items, blocker, sampleData }: { items: Item[]
             {!present ? (
               <p className="text-sm text-muted-foreground">Not in the sheet&apos;s Settings tab ({setting.key}).</p>
             ) : setting.kind === "yesno" ? (
-              <select id={`cs-${setting.key}`} value={values[setting.key]} onChange={(e) => set(setting.key, e.target.value)} className="h-9 w-32 rounded-md border bg-background px-2 text-sm">
+              <select id={`cs-${setting.key}`} value={values[setting.key]} onChange={(e) => set(setting.key, e.target.value)} className="h-9 w-32 rounded-lg border bg-card px-2 text-sm">
                 <option value="no">Off</option>
                 <option value="yes">On</option>
               </select>
             ) : (
               <span className="flex items-center gap-2">
-                <input id={`cs-${setting.key}`} type="number" inputMode="numeric" step={1} min={setting.min} max={setting.max} value={values[setting.key]} onChange={(e) => set(setting.key, e.target.value)} className="h-9 w-28 rounded-md border bg-background px-2 text-sm" />
+                <input id={`cs-${setting.key}`} type="number" inputMode="numeric" step={1} min={setting.min} max={setting.max} value={values[setting.key]} onChange={(e) => set(setting.key, e.target.value)} className="h-9 w-28 rounded-lg border bg-card px-2 text-sm" />
                 {setting.unit ? <span className="text-sm text-muted-foreground">{setting.unit}</span> : null}
               </span>
             )}

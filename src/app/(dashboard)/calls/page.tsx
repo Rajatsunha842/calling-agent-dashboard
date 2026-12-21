@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { LeadStatusBadge, OutcomeBadge } from "@/components/data/badges";
+import { LeadStatusBadge, outcomeLabel } from "@/components/data/badges";
+import { EmptyState } from "@/components/data/empty-state";
 import { Pager, fieldClass, labelClass } from "@/components/data/pager";
 import { callFilterOptions, callFilterQuery, listCalls, readCallFilters } from "@/lib/calls";
-import { formatDuration, formatNumber } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
 import { queryString } from "@/lib/people";
 import { formatDateTime } from "@/lib/time";
 
@@ -85,40 +86,41 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
       </form>
 
       {total === 0 ? (
-        <p className="rounded-xl border border-dashed bg-card px-4 py-12 text-center text-sm text-muted-foreground">
-          {filtered ? "No calls match these filters." : "No calls yet. They appear here after the first sync with ElevenLabs."}
-        </p>
+        filtered ? (
+          <EmptyState message="No calls match these filters." href="/calls" label="Clear the filters" />
+        ) : (
+          <EmptyState message="No calls yet. They appear here after the first sync with ElevenLabs." href="/settings" label="Open Settings" />
+        )
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card px-2 py-1.5">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-4 py-2.5 font-medium">Date</th>
-                <th className="px-3 py-2.5 font-medium">Lead</th>
-                <th className="px-3 py-2.5 text-right font-medium">Duration</th>
-                <th className="px-3 py-2.5 font-medium">Outcome</th>
-                <th className="px-3 py-2.5 font-medium">Lead status</th>
-                <th className="px-4 py-2.5 text-right font-medium">Credits</th>
+              <tr className="text-left text-[13px] text-muted-foreground">
+                <th className="h-10 border-b px-3.5 font-medium">Time</th>
+                <th className="h-10 border-b px-3.5 font-medium">Person</th>
+                <th className="h-10 border-b px-3.5 font-medium max-sm:hidden">Called by</th>
+                <th className="h-10 border-b px-3.5 font-medium">Result</th>
+                <th className="h-10 border-b px-3.5 font-medium max-sm:hidden">Length</th>
+                <th className="h-10 border-b px-3.5 font-medium">Lead</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((call) => (
-                <tr key={call.id} className="relative border-b last:border-0 hover:bg-accent/50">
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <Link href={`/calls/${encodeURIComponent(call.id)}${queryString({ q: filters.q })}`} className="font-medium after:absolute after:inset-0">
+                <tr key={call.id} className="group relative transition-colors duration-150 hover:bg-accent/50">
+                  <td className="h-12 border-b px-3.5 whitespace-nowrap tabular-nums group-last:border-0">
+                    <Link href={`/calls/${encodeURIComponent(call.id)}${queryString({ q: filters.q })}`} className="after:absolute after:inset-0">
                       {formatDateTime(call.startedAt)}
                     </Link>
-                    {call.direction === "inbound" ? <div className="text-xs text-muted-foreground">They called</div> : null}
                   </td>
-                  <td className="px-3 py-2.5">
-                    <div>{call.lead?.name || (call.lead ? "No name" : "Not in the sheet")}</div>
-                    <div className="text-xs text-muted-foreground">{call.phone || "No number"}</div>
+                  <td className="border-b px-3.5 py-2 group-last:border-0">
+                    <div className="font-medium">{call.lead?.name || (call.lead ? "No name" : "Not in the sheet")}</div>
+                    <div className="text-xs text-muted-foreground tabular-nums">{call.phone || "No number"}</div>
                     {call.match ? <div className="mt-1 line-clamp-2 max-w-md text-xs text-muted-foreground">“{call.match}”</div> : null}
                   </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{call.durationSecs > 0 ? formatDuration(call.durationSecs) : "—"}</td>
-                  <td className="px-3 py-2.5"><OutcomeBadge outcome={call.outcome} /></td>
-                  <td className="px-3 py-2.5"><LeadStatusBadge value={call.leadStatus} /></td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(call.credits)}</td>
+                  <td className="border-b px-3.5 group-last:border-0 max-sm:hidden">{call.direction === "inbound" ? "They called" : "AI agent"}</td>
+                  <td className="border-b px-3.5 group-last:border-0">{outcomeLabel(call.outcome)}</td>
+                  <td className="border-b px-3.5 tabular-nums group-last:border-0 max-sm:hidden">{call.durationSecs > 0 ? formatDuration(call.durationSecs) : "—"}</td>
+                  <td className="border-b px-3.5 group-last:border-0"><LeadStatusBadge value={call.leadStatus} /></td>
                 </tr>
               ))}
             </tbody>

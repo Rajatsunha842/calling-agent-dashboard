@@ -40,7 +40,7 @@ export function CallPanel({
   const [notes, setNotes] = useState(row?.notes ?? "");
   const [missing, setMissing] = useState<"result" | "time" | null>(null);
   const time = useRef<HTMLInputElement>(null);
-  const frame = "flex w-full flex-col gap-5 overflow-y-auto border-l bg-card p-5 max-[1119px]:fixed max-[1119px]:inset-y-0 max-[1119px]:right-0 max-[1119px]:z-40 sm:w-[352px] sm:shrink-0";
+  const frame = "enter-side flex w-full flex-col gap-5 overflow-y-auto border-l bg-card p-5 max-[1119px]:fixed max-[1119px]:inset-y-0 max-[1119px]:right-0 max-[1119px]:z-40 sm:w-[352px] sm:shrink-0";
   if (!row) {
     return (
       <aside aria-label="Call panel" className={frame}>
@@ -168,7 +168,7 @@ export function LiveCallBar({ name, startedAt, onEnd }: { name: string; startedA
   }, []);
   const seconds = Math.max(0, Math.round((now - startedAt) / 1000));
   return (
-    <div role="status" aria-label={`Timing your call with ${name}`} className="live-bar fixed bottom-16 left-1/2 z-50 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-4 rounded-2xl border py-2.5 pr-2.5 pl-5">
+    <div role="status" aria-label={`Timing your call with ${name}`} className="live-bar enter fixed bottom-16 left-1/2 z-50 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-4 rounded-2xl border py-2.5 pr-2.5 pl-5">
       <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
       <b className="truncate font-medium">{name}</b>
       <time className="text-muted-foreground tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</time>

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/data/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
@@ -26,7 +27,7 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <p className="rounded-xl border border-dashed bg-card px-4 py-12 text-center text-sm text-muted-foreground">This agent is not in the dashboard. Try Sync, or check the address.</p>
+<EmptyState message="This agent is not in the dashboard." href="/agents" label="Back to all agents" />
       </div>
     );
   }
@@ -90,7 +91,7 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
           <p className="text-sm text-muted-foreground">A copy is kept every time you publish from this dashboard. Restoring one makes a draft first, so you can check it before it goes live.</p>
         </div>
         {versions.length === 0 ? (
-          <p className="rounded-xl border border-dashed bg-card px-4 py-8 text-center text-sm text-muted-foreground">Nothing has been published from the dashboard yet.</p>
+          <p className="rounded-xl border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Nothing has been published from the dashboard yet.</p>
         ) : (
           <div className="divide-y overflow-hidden rounded-xl border bg-card">
           {versions.map((version) => (

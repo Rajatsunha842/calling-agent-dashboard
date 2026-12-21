@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/data/empty-state";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Play, Search, Square, Star } from "lucide-react";
 import { setVoiceFavourite, useVoiceForAgent as assignVoiceToAgent } from "@/lib/agent-actions";
@@ -18,7 +19,7 @@ export type VoiceItem = {
 };
 type AgentItem = { id: string; name: string; voiceId: string | null; draftVoiceId: string | null };
 
-const field = "h-9 rounded-md border bg-background px-2 text-sm";
+const field = "h-9 rounded-lg border bg-card px-2 text-sm";
 const plain = "inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent disabled:opacity-50";
 const LIMIT = 300;
 
@@ -106,7 +107,7 @@ export function VoiceGrid({ voices, agents, sampleData }: { voices: VoiceItem[];
             {sampleData ? "With sample data you hear a placeholder tone instead of speech, and nothing is charged." : "Each time you press it, ElevenLabs charges credits (roughly one per character)."}
           </p>
         </div>
-        <textarea value={line} onChange={(e) => setLine(e.target.value)} rows={2} maxLength={LIMIT * 2} placeholder="Namaste, main webinar team se bol rahi hoon. Kya abhi do minute baat ho sakti hai?" className="w-full rounded-md border bg-background px-3 py-2 text-sm" aria-label="Test line" />
+        <textarea value={line} onChange={(e) => setLine(e.target.value)} rows={2} maxLength={LIMIT * 2} placeholder="Namaste, main webinar team se bol rahi hoon. Kya abhi do minute baat ho sakti hai?" className="w-full rounded-lg border bg-card px-3 py-2 text-sm" aria-label="Test line" />
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className={cn("tabular-nums", lineLength > LIMIT ? "text-destructive" : "text-muted-foreground")}>{lineLength} of {LIMIT} characters</span>
           {agents.length > 0 ? (
@@ -145,9 +146,11 @@ export function VoiceGrid({ voices, agents, sampleData }: { voices: VoiceItem[];
       </div>
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed bg-card px-4 py-12 text-center text-sm text-muted-foreground">
-          {voices.length === 0 ? "No voices yet. They appear here after the first sync with ElevenLabs." : "No voices match. Clear the search or filters."}
-        </p>
+voices.length === 0 ? (
+          <EmptyState message="No voices yet. They appear here after the first sync with ElevenLabs." href="/settings" label="Open Settings" />
+        ) : (
+          <EmptyState message="No voice matches your search or filters." label="Clear search and filters" onAction={() => { setSearch(""); setLanguage(""); setOnlyFavourites(false); }} />
+        )
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((voice) => {

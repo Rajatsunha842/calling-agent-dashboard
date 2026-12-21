@@ -4,8 +4,8 @@ import { PAGE_SIZE, queryString } from "@/lib/people";
 
 /** "Showing 1 to 50 of 320" with previous and next links. */
 export function Pager({ path, query, page, pages, total, noun }: { path: string; query: Record<string, string | number | undefined>; page: number; pages: number; total: number; noun: string }) {
-  const link = "rounded-md border bg-card px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground";
-  const off = "rounded-md border px-3 py-1.5 text-sm text-muted-foreground opacity-50";
+  const link = "rounded-lg border bg-card px-3 py-1.5 text-sm text-foreground hover:border-input";
+  const off = "rounded-lg border px-3 py-1.5 text-sm text-muted-foreground opacity-50";
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
@@ -23,6 +23,6 @@ export function Pager({ path, query, page, pages, total, noun }: { path: string;
   );
 }
 
-export const fieldClass = "h-9 rounded-md border bg-background px-2 text-sm";
+export const fieldClass = "h-9 rounded-lg border bg-card px-2 text-sm";
 export const labelClass = "flex flex-col gap-1 text-xs text-muted-foreground";
-export const buttonClass = "inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent hover:text-accent-foreground";
+export const buttonClass = "inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium hover:border-input";

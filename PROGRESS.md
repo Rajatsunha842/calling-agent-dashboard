@@ -282,3 +282,11 @@ read-only details (`?lead=ID&view=details`). Calls are placed on the caller's ow
 and there is a copy-number button. The glass bar only times the call; it has "Call ended" and no Mute, because the
 dashboard does not carry the call. The owner's ElevenLabs workspace has two lines (Twilio, and an Indian number over a
 Vobiz SIP trunk), both assigned to the AI agent only. Call length is not stored.
+
+Phase 4 (DONE, waiting for the owner's OK): Calls table with Time, Person, Called by, Result, Length, Lead (credits
+stay on the call's own page; "Called by" is always the AI agent or "They called", because team calls are not
+recorded). Loading placeholders with a shimmer per page (`loading.tsx` in leads, calls, agents, voices, settings; the
+Overview keeps its own). They only show in the production build, where pages are preloaded. Empty screens use
+`EmptyState` (one sentence, one action); page errors use `PageProblem`. Entrances are 180ms and switched off for
+reduced motion. On phones (under 640px) each lead is a simple row with a 44px call button and the call panel fills
+the screen. Fields on the inner pages use the white background and 10px corners.

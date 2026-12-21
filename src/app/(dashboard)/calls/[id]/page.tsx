@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/data/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -29,9 +30,7 @@ export default async function CallPage({ params, searchParams }: { params: Promi
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <p className="rounded-xl border border-dashed bg-card px-4 py-12 text-center text-sm text-muted-foreground">
-          This call is not in the dashboard. It may be too new (try Sync), or the address may be wrong.
-        </p>
+<EmptyState message="This call is not in the dashboard yet." href="/calls" label="Back to all calls" />
       </div>
     );
   }

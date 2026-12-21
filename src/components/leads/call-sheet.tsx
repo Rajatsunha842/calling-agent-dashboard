@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowUp, Download, Phone, Rows3, Search, SlidersHorizontal, Undo2 } from "lucide-react";
 import { StatusDot } from "@/components/data/badges";
 import {
@@ -46,6 +46,20 @@ function copyText(row: SheetRow, key: ColumnKey) {
   return String(row[key] ?? "");
 }
 
+const PHONE = "(max-width: 639px)";
+/** True on phone-sized screens, where each lead is a simple row and not a grid line. */
+function useIsPhone() {
+  return useSyncExternalStore(
+    (change) => {
+      const query = window.matchMedia(PHONE);
+      query.addEventListener("change", change);
+      return () => query.removeEventListener("change", change);
+    },
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+}
+
 export function CallSheet({ initial, initialState, options, openId: firstOpenId, openRow }: { initial: SheetPage; initialState: SheetState; options: Options; openId: string | null; openRow: SheetRow | null }) {
   const [state, setState] = useState(initialState);
   const [typed, setTyped] = useState(initialState.q);
@@ -64,6 +78,7 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
   const [panelLoading, setPanelLoading] = useState(false);
   const [live, setLive] = useState<{ leadId: string; name: string; startedAt: number } | null>(null);
   const [showFilters, setShowFilters] = useState(Boolean(initialState.status || initialState.leadStatus || initialState.payment || initialState.followups || initialState.removed));
+  const phone = useIsPhone();
   const grid = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const firstLoad = useRef(true);
@@ -348,10 +363,10 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
-        <p className="mr-auto text-sm text-muted-foreground" aria-live="polite">
+        <p className="mr-auto text-sm text-muted-foreground max-sm:w-full" aria-live="polite">
           <span className="font-medium text-foreground tabular-nums">{data.toCall.toLocaleString("en-IN")}</span> {data.toCall === 1 ? "person" : "people"} left to call
         </p>
-        <span className="relative min-w-40 flex-1 sm:max-w-64">
+        <span className="relative min-w-28 flex-1 sm:max-w-64">
           <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search leads" aria-label="Search leads by name, phone, email or lead ID" className={`${field} w-full pl-8`} />
         </span>
@@ -359,7 +374,7 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
           <SlidersHorizontal className="size-4" /> Filters{filterCount ? ` (${filterCount})` : ""}
         </button>
         <button type="button" onClick={undoLast} disabled={undo.length === 0} title="Undo (Ctrl+Z)" className={plain}>
-          <Undo2 className="size-4" /> Undo
+          <Undo2 className="size-4" /> <span className="max-sm:sr-only">Undo</span>
         </button>
         <button
           type="button"
@@ -367,14 +382,14 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
           aria-pressed={compact}
           title="Row height"
           aria-label="Switch between normal and compact rows"
-          className={cn(plain, "w-9 justify-center px-0")}
+          className={cn(plain, "w-9 justify-center px-0 max-sm:hidden")}
         >
           <Rows3 className="size-4" />
         </button>
         <a href={`/api/leads/export${search(stateQuery(state, false))}`} className={plain}>
-          <Download className="size-4" /> Export to CSV
+          <Download className="size-4" /> <span className="max-sm:sr-only">Export to CSV</span>
         </a>
-        <button type="button" onClick={() => void callNext(openId ?? undefined)} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+        <button type="button" onClick={() => void callNext(openId ?? undefined)} className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 max-sm:order-last max-sm:h-12 max-sm:w-full">
           <Phone className="size-4" /> Call next lead
         </button>
       </div>
@@ -424,6 +439,34 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
               <Link href="/settings" className={plain}>Open Settings</Link>
             )}
           </div>
+        ) : phone ? (
+          <ul aria-label="Leads">
+            {loading
+              ? Array.from({ length: 9 }, (_, i) => (
+                  <li key={i} aria-hidden className="flex items-center gap-3 border-b px-4 py-3.5">
+                    <div className="flex flex-1 flex-col gap-2.5">
+                      <div className="shimmer h-3.5 rounded-md" style={{ width: `${40 + ((i * 17) % 35)}%` }} />
+                      <div className="shimmer h-3 w-2/5 rounded-md" />
+                    </div>
+                    <div className="shimmer size-11 rounded-xl" />
+                  </li>
+                ))
+              : rows.map((row, r) => (
+                  <li key={row.leadId} className={cn("flex items-center gap-3 border-b px-4 py-2.5", openId === row.leadId && "bg-[var(--sheet-selected)]")}>
+                    <button type="button" onClick={() => { setCursor({ r, c: 0 }); void openLead(row.leadId); }} className="min-w-0 flex-1 text-left">
+                      <span className="block truncate text-base font-medium">{row.name || "No name"}</span>
+                      <span className="block text-sm text-muted-foreground tabular-nums">{phoneForms(row.phone).shown}</span>
+                      <span className="mt-0.5 flex items-center gap-3 text-sm">
+                        <span className={row.myCall === "Not called" ? "font-medium" : undefined}>{row.queue === "DNC" ? "Do not call" : row.myCall}</span>
+                        {row.rating ? <span className="inline-flex items-center gap-1.5"><StatusDot value={row.rating} />{row.rating}</span> : null}
+                      </span>
+                    </button>
+                    <button type="button" onClick={() => void openLead(row.leadId)} aria-label={`Call ${row.name || "this lead"}`} className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-link">
+                      <Phone className="size-5" />
+                    </button>
+                  </li>
+                ))}
+          </ul>
         ) : (
           <table role="grid" aria-label="Call sheet" aria-rowcount={data.total} className="sheet w-full table-fixed border-separate border-spacing-0 text-sm" style={{ minWidth: 46 + COLUMNS.reduce((sum, c) => sum + c.width, 0), ["--row" as string]: compact ? "34px" : "44px" }}>
             <colgroup>
@@ -559,7 +602,7 @@ export function CallSheet({ initial, initialState, options, openId: firstOpenId,
       ) : null}
       {toast ? (
         <div role="status" className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-          <p className="rounded-xl bg-primary px-4 py-2 text-sm text-primary-foreground">{toast}</p>
+          <p className="enter rounded-xl bg-primary px-4 py-2 text-sm text-primary-foreground">{toast}</p>
         </div>
       ) : null}
     </div>

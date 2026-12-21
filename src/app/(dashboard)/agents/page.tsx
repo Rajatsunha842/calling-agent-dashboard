@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/data/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ export default function AgentsPage() {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">Numbers cover the last {STATS_DAYS} days. Open an agent to edit it. Edits are saved as a draft and only go live when you publish and confirm.</p>
       {agents.length === 0 ? (
-        <p className="rounded-xl border border-dashed bg-card px-4 py-12 text-center text-sm text-muted-foreground">No agents yet. They appear here after the first sync with ElevenLabs.</p>
+<EmptyState message="No agents yet. They appear here after the first sync with ElevenLabs." href="/settings" label="Open Settings" />
       ) : (
         agents.map((agent) => (
           <Link key={agent.id} href={`/agents/${encodeURIComponent(agent.id)}`} className="flex flex-col gap-4 rounded-xl border bg-card p-5 transition-colors hover:bg-accent/60">

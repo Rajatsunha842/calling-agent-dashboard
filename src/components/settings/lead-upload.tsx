@@ -124,7 +124,7 @@ export function LeadUpload({ blocker, sampleData }: { blocker: string | null; sa
               {TARGETS.map((target) => (
                 <label key={target.key} className="flex flex-col gap-1 text-xs text-muted-foreground">
                   {target.label}{target.required ? " (needed)" : ""}
-                  <select value={preview.mapping[target.key]} disabled={busy} onChange={(e) => remap(target.key, Number(e.target.value))} className="h-9 rounded-md border bg-background px-2 text-sm text-foreground">
+                  <select value={preview.mapping[target.key]} disabled={busy} onChange={(e) => remap(target.key, Number(e.target.value))} className="h-9 rounded-lg border bg-card px-2 text-sm text-foreground">
                     <option value={-1}>{target.key === "lead_id" ? "Not in the file (continue the numbering)" : "Not in the file"}</option>
                     {preview.headers.map((header, i) => (
                       <option key={i} value={i}>{header}</option>
